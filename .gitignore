@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out-tsc/
+coverage/
+.angular/
+
+# Environment (commit only .env.example)
+.env
+.env.*
+!.env.example
+
+# Generated code (regenerate with npm scripts)
+server/src/generated/
+client/src/app/core/api/
+
+# Logs
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+
+CLAUDE.md
+.claude/
