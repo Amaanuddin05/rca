@@ -24,6 +24,23 @@ class EnvironmentVariables {
   @IsOptional()
   @IsUrl({ require_tld: false })
   CLIENT_ORIGIN: string = 'http://localhost:4200';
+
+  /** Claude API key. Without it the app runs and the AI assistant is turned off. */
+  @IsOptional()
+  @IsString()
+  ANTHROPIC_API_KEY?: string;
+
+  /** Model for most assistant steps */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  AI_MODEL_DEFAULT: string = 'claude-sonnet-5-5';
+
+  /** Model for steps that need deeper reasoning, such as the quality check */
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  AI_MODEL_REASONING: string = 'claude-opus-5-5';
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AiModule } from './ai/ai.module';
 import { AssetsModule } from './assets/assets.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { validateEnv } from './config/env.validation';
@@ -19,6 +20,7 @@ import { WorkOrdersModule } from './work-orders/work-orders.module';
     AssetsModule,
     WorkOrdersModule,
     RcaModule,
+    AiModule,
   ],
 })
 export class AppModule {}
