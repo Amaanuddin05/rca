@@ -3,7 +3,7 @@
   "paths": {
     "/api/health": {
       "get": {
-        "operationId": "HealthController_check",
+        "operationId": "check",
         "parameters": [],
         "responses": {
           "200": {
@@ -19,6 +19,1466 @@
         },
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "listUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/catalog/asset-classes": {
+      "get": {
+        "operationId": "listAssetClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetClassDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/failure-codes": {
+      "get": {
+        "operationId": "listFailureCodes",
+        "parameters": [
+          {
+            "name": "assetClassId",
+            "required": false,
+            "in": "query",
+            "description": "Only return codes that apply to this equipment class",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FailureCodeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/assets": {
+      "get": {
+        "operationId": "listAssets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/assets/{id}": {
+      "get": {
+        "operationId": "getAsset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/work-orders": {
+      "get": {
+        "operationId": "listWorkOrders",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkOrderStatus"
+            }
+          },
+          {
+            "name": "priority",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkOrderPriority"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Matches number, title, description or asset tag",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "work-orders"
+        ]
+      }
+    },
+    "/api/work-orders/{id}": {
+      "get": {
+        "operationId": "getWorkOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "work-orders"
+        ]
+      }
+    },
+    "/api/rcas": {
+      "get": {
+        "operationId": "listRcas",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RcaStatus"
+            }
+          },
+          {
+            "name": "method",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RcaMethod"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Matches RCA title, work order number or asset tag",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RcaListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rcas"
+        ]
+      },
+      "post": {
+        "operationId": "createRca",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRcaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Starts an RCA for a work order",
+        "tags": [
+          "rcas"
+        ]
+      }
+    },
+    "/api/rcas/{id}": {
+      "get": {
+        "operationId": "getRca",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rcas"
+        ]
+      },
+      "patch": {
+        "operationId": "updateRca",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRcaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rcas"
+        ]
+      }
+    },
+    "/api/rcas/{id}/timeline": {
+      "post": {
+        "operationId": "addTimelineEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTimelineEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/timeline/{eventId}": {
+      "patch": {
+        "operationId": "updateTimelineEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimelineEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteTimelineEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/whys": {
+      "put": {
+        "operationId": "replaceWhySteps",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceWhyStepsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Saves the complete ordered 5 Whys chain",
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/fishbone": {
+      "post": {
+        "operationId": "addFishboneCause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFishboneCauseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/fishbone/{causeId}": {
+      "patch": {
+        "operationId": "updateFishboneCause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "causeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFishboneCauseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteFishboneCause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "causeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/fault-tree": {
+      "post": {
+        "operationId": "addFaultTreeNode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFaultTreeNodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/fault-tree/{nodeId}": {
+      "patch": {
+        "operationId": "updateFaultTreeNode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFaultTreeNodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-analysis"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteFaultTreeNode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nodeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deletes the event and all events below it",
+        "tags": [
+          "rca-analysis"
+        ]
+      }
+    },
+    "/api/rcas/{id}/actions": {
+      "post": {
+        "operationId": "addAction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCapaActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-actions"
+        ]
+      }
+    },
+    "/api/rcas/{id}/actions/{actionId}": {
+      "patch": {
+        "operationId": "updateAction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCapaActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-actions"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteAction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-actions"
+        ]
+      }
+    },
+    "/api/rcas/{id}/submit": {
+      "post": {
+        "operationId": "submitRca",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRcaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sends a complete draft to review",
+        "tags": [
+          "rca-workflow"
+        ]
+      }
+    },
+    "/api/rcas/{id}/reviews": {
+      "post": {
+        "operationId": "reviewRca",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approves the RCA or sends it back to draft with comments",
+        "tags": [
+          "rca-workflow"
+        ]
+      }
+    },
+    "/api/rcas/{id}/close": {
+      "post": {
+        "operationId": "closeRca",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseRcaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Closes an approved RCA after its actions were verified as effective",
+        "tags": [
+          "rca-workflow"
+        ]
+      }
+    },
+    "/api/ai/status": {
+      "get": {
+        "operationId": "status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tells the UI whether AI buttons should be shown",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/interactions/{interactionId}/decision": {
+      "post": {
+        "operationId": "decide",
+        "parameters": [
+          {
+            "name": "interactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Records whether the user accepted (possibly edited) or rejected a suggestion",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/rcas/{id}/interactions": {
+      "get": {
+        "operationId": "listInteractions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiInteractionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "AI audit trail of one RCA",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/problem-statement": {
+      "post": {
+        "operationId": "suggestProblemStatement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemStatementResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/method": {
+      "post": {
+        "operationId": "suggestMethod",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodRecommendationResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/next-why": {
+      "post": {
+        "operationId": "suggestNextWhy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextWhyResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/fishbone-causes": {
+      "post": {
+        "operationId": "suggestFishboneCauses",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FishboneCausesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/fault-tree-events": {
+      "post": {
+        "operationId": "suggestFaultTreeEvents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FaultTreeEventsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaultTreeEventsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/failure-codes": {
+      "post": {
+        "operationId": "suggestFailureCodes",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureCodesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/actions": {
+      "post": {
+        "operationId": "suggestActions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/similar-cases": {
+      "post": {
+        "operationId": "findSimilarCases",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarCasesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full-text search for earlier RCAs, then Claude compares the candidates",
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/quality-check": {
+      "post": {
+        "operationId": "runQualityCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityCheckResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Independent quality check with the reasoning model",
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/rcas/{id}/ai/summary": {
+      "post": {
+        "operationId": "suggestManagerSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerSummaryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
+    "/api/insights": {
+      "get": {
+        "operationId": "getInsights",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "insights"
         ]
       }
     }
@@ -48,6 +1508,2594 @@
         "required": [
           "status",
           "database"
+        ]
+      },
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "TECHNICIAN",
+          "PLANNER",
+          "REVIEWER",
+          "MANAGER"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRole"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "id",
+          "name",
+          "email",
+          "jobTitle"
+        ]
+      },
+      "AssetClassDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Short code, e.g. AHU"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description"
+        ]
+      },
+      "FailureCodeType": {
+        "type": "string",
+        "enum": [
+          "MODE",
+          "MECHANISM",
+          "CAUSE"
+        ]
+      },
+      "FailureCodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FailureCodeType"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "ISO 14224 style code, e.g. BRD or 2.4"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "code",
+          "label",
+          "description"
+        ]
+      },
+      "LocationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string"
+          },
+          "building": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "site",
+          "building",
+          "area"
+        ]
+      },
+      "AssetListItemDto": {
+        "type": "object",
+        "properties": {
+          "workOrderCount": {
+            "type": "number"
+          },
+          "rcaCount": {
+            "type": "number"
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "description": "Total downtime recorded on this asset's work orders, in minutes"
+          },
+          "id": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "assetClass": {
+            "$ref": "#/components/schemas/AssetClassDto"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          }
+        },
+        "required": [
+          "workOrderCount",
+          "rcaCount",
+          "downtimeMinutes",
+          "id",
+          "tag",
+          "name",
+          "manufacturer",
+          "model",
+          "assetClass",
+          "location"
+        ]
+      },
+      "WorkOrderPriority": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ]
+      },
+      "WorkOrderStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "IN_PROGRESS",
+          "ON_HOLD",
+          "COMPLETED",
+          "CLOSED"
+        ]
+      },
+      "RcaStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "IN_REVIEW",
+          "APPROVED",
+          "CLOSED"
+        ]
+      },
+      "AssetRcaRefDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "rootCause": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "id",
+          "number",
+          "title",
+          "rootCause"
+        ]
+      },
+      "AssetWorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPriority"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderStatus"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "rca": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetRcaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "priority",
+          "status",
+          "id",
+          "number",
+          "title",
+          "reportedAt",
+          "downtimeMinutes",
+          "rca"
+        ]
+      },
+      "AssetDetailDto": {
+        "type": "object",
+        "properties": {
+          "installedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetWorkOrderDto"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "assetClass": {
+            "$ref": "#/components/schemas/AssetClassDto"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          }
+        },
+        "required": [
+          "installedAt",
+          "workOrders",
+          "id",
+          "tag",
+          "name",
+          "manufacturer",
+          "model",
+          "assetClass",
+          "location"
+        ]
+      },
+      "AssetSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "assetClass": {
+            "$ref": "#/components/schemas/AssetClassDto"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          }
+        },
+        "required": [
+          "id",
+          "tag",
+          "name",
+          "manufacturer",
+          "model",
+          "assetClass",
+          "location"
+        ]
+      },
+      "UserRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "jobTitle"
+        ]
+      },
+      "WorkOrderRcaRefDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "id",
+          "number"
+        ]
+      },
+      "WorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPriority"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderStatus"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "technicianNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "asset": {
+            "$ref": "#/components/schemas/AssetSummaryDto"
+          },
+          "technician": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDto"
+              }
+            ]
+          },
+          "rca": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderRcaRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "priority",
+          "status",
+          "id",
+          "number",
+          "title",
+          "description",
+          "technicianNotes",
+          "reportedAt",
+          "startedAt",
+          "completedAt",
+          "downtimeMinutes",
+          "asset",
+          "technician",
+          "rca"
+        ]
+      },
+      "RcaMethod": {
+        "type": "string",
+        "enum": [
+          "FIVE_WHYS",
+          "FISHBONE",
+          "FAULT_TREE"
+        ]
+      },
+      "FishboneCategory": {
+        "type": "string",
+        "enum": [
+          "MAN",
+          "MACHINE",
+          "METHOD",
+          "MATERIAL",
+          "MEASUREMENT",
+          "ENVIRONMENT"
+        ]
+      },
+      "RcaListItemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaMethod"
+              }
+            ]
+          },
+          "rootCauseCategory": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "workOrderId": {
+            "type": "string"
+          },
+          "workOrderNumber": {
+            "type": "string"
+          },
+          "assetTag": {
+            "type": "string"
+          },
+          "assetName": {
+            "type": "string"
+          },
+          "openActionCount": {
+            "type": "number"
+          },
+          "overdueActionCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "method",
+          "rootCauseCategory",
+          "id",
+          "number",
+          "title",
+          "owner",
+          "workOrderId",
+          "workOrderNumber",
+          "assetTag",
+          "assetName",
+          "openActionCount",
+          "overdueActionCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateRcaDto": {
+        "type": "object",
+        "properties": {
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "description": "User who owns and leads the analysis",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "workOrderId",
+          "ownerId"
+        ]
+      },
+      "RcaWorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "technicianNotes": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "asset": {
+            "$ref": "#/components/schemas/AssetSummaryDto"
+          },
+          "technician": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRefDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "title",
+          "description",
+          "technicianNotes",
+          "reportedAt",
+          "startedAt",
+          "completedAt",
+          "downtimeMinutes",
+          "asset",
+          "technician"
+        ]
+      },
+      "TimelineEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "description",
+          "source"
+        ]
+      },
+      "WhyStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "number"
+          },
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "question",
+          "answer",
+          "evidence"
+        ]
+      },
+      "FishboneCauseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "id",
+          "description",
+          "evidence",
+          "isRootCause"
+        ]
+      },
+      "FaultTreeNodeType": {
+        "type": "string",
+        "enum": [
+          "TOP_EVENT",
+          "INTERMEDIATE",
+          "BASIC"
+        ]
+      },
+      "FaultTreeGate": {
+        "type": "string",
+        "enum": [
+          "AND",
+          "OR"
+        ]
+      },
+      "FaultTreeNodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeNodeType"
+              }
+            ]
+          },
+          "gate": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeGate"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "gate",
+          "id",
+          "parentId",
+          "label",
+          "evidence",
+          "isRootCause"
+        ]
+      },
+      "ActionType": {
+        "type": "string",
+        "enum": [
+          "CORRECTIVE",
+          "PREVENTIVE"
+        ]
+      },
+      "ActionStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "IN_PROGRESS",
+          "DONE",
+          "CANCELLED"
+        ]
+      },
+      "CapaActionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionStatus"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "successCriterion": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "True when the due date has passed and the action is not done or cancelled"
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "id",
+          "description",
+          "successCriterion",
+          "owner",
+          "dueDate",
+          "completedAt",
+          "overdue"
+        ]
+      },
+      "ReviewDecision": {
+        "type": "string",
+        "enum": [
+          "APPROVED",
+          "CHANGES_REQUESTED"
+        ]
+      },
+      "RcaReviewDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecision"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "reviewer": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "comments": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "id",
+          "reviewer",
+          "comments",
+          "createdAt"
+        ]
+      },
+      "RcaReadinessDto": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "issues": {
+            "description": "Human-readable list of what is still missing",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ready",
+          "issues"
+        ]
+      },
+      "RcaDetailDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaMethod"
+              }
+            ]
+          },
+          "rootCauseCategory": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "workOrder": {
+            "$ref": "#/components/schemas/RcaWorkOrderDto"
+          },
+          "problemWhat": {
+            "type": "string",
+            "nullable": true
+          },
+          "problemWhere": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "impact": {
+            "type": "string",
+            "nullable": true
+          },
+          "peopleAffected": {
+            "type": "number",
+            "nullable": true
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "problemStatement": {
+            "type": "string",
+            "nullable": true
+          },
+          "rootCause": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureMode": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FailureCodeDto"
+              }
+            ]
+          },
+          "failureMechanism": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FailureCodeDto"
+              }
+            ]
+          },
+          "failureCause": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FailureCodeDto"
+              }
+            ]
+          },
+          "verificationCriteria": {
+            "type": "string",
+            "nullable": true
+          },
+          "verifyBy": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "verificationResult": {
+            "type": "string",
+            "nullable": true
+          },
+          "managerSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "timelineEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEventDto"
+            }
+          },
+          "whySteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhyStepDto"
+            }
+          },
+          "fishboneCauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FishboneCauseDto"
+            }
+          },
+          "faultTreeNodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaultTreeNodeDto"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapaActionDto"
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RcaReviewDto"
+            }
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/RcaReadinessDto"
+          }
+        },
+        "required": [
+          "status",
+          "method",
+          "rootCauseCategory",
+          "id",
+          "number",
+          "title",
+          "owner",
+          "workOrder",
+          "problemWhat",
+          "problemWhere",
+          "occurredAt",
+          "impact",
+          "peopleAffected",
+          "downtimeMinutes",
+          "problemStatement",
+          "rootCause",
+          "failureMode",
+          "failureMechanism",
+          "failureCause",
+          "verificationCriteria",
+          "verifyBy",
+          "verifiedAt",
+          "verificationResult",
+          "managerSummary",
+          "submittedAt",
+          "approvedAt",
+          "closedAt",
+          "createdAt",
+          "updatedAt",
+          "timelineEvents",
+          "whySteps",
+          "fishboneCauses",
+          "faultTreeNodes",
+          "actions",
+          "reviews",
+          "readiness"
+        ]
+      },
+      "UpdateRcaDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaMethod"
+              }
+            ]
+          },
+          "rootCauseCategory": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "problemWhat": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "problemWhere": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "impact": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "peopleAffected": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "problemStatement": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "rootCause": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "failureModeId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "failureMechanismId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "failureCauseId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "verificationCriteria": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "verifyBy": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "verificationResult": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "managerSummary": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          }
+        }
+      },
+      "CreateTimelineEventDto": {
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the information comes from, e.g. BMS alarm log",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "occurredAt",
+          "description"
+        ]
+      },
+      "UpdateTimelineEventDto": {
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the information comes from, e.g. BMS alarm log",
+            "maxLength": 300
+          }
+        }
+      },
+      "WhyStepInputDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ]
+      },
+      "ReplaceWhyStepsDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhyStepInputDto"
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "CreateFishboneCauseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "description"
+        ]
+      },
+      "UpdateFishboneCauseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateFaultTreeNodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeNodeType"
+              }
+            ]
+          },
+          "gate": {
+            "nullable": true,
+            "description": "Gate that combines this event's children. Not used on basic events.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeGate"
+              }
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Parent event. Leave empty only for the top event.",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label"
+        ]
+      },
+      "UpdateFaultTreeNodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeNodeType"
+              }
+            ]
+          },
+          "gate": {
+            "nullable": true,
+            "description": "Gate that combines this event's children. Not used on basic events.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeGate"
+              }
+            ]
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Parent event. Leave empty only for the top event.",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "evidence": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "isRootCause": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateCapaActionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionStatus"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "successCriterion": {
+            "type": "string",
+            "nullable": true,
+            "description": "How we will know the action worked",
+            "maxLength": 4000
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "description",
+          "ownerId",
+          "dueDate"
+        ]
+      },
+      "UpdateCapaActionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionType"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionStatus"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "successCriterion": {
+            "type": "string",
+            "nullable": true,
+            "description": "How we will know the action worked",
+            "maxLength": 4000
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string"
+          }
+        }
+      },
+      "SubmitRcaDto": {
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "description": "User who submits the RCA for review",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "actorId"
+        ]
+      },
+      "CreateReviewDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecision"
+              }
+            ]
+          },
+          "reviewerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Required when changes are requested",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "decision",
+          "reviewerId"
+        ]
+      },
+      "CloseRcaDto": {
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "description": "Reviewer or manager who confirms the actions worked",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "actorId"
+        ]
+      },
+      "AiStatusDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when no API key is configured. The app works without AI."
+          },
+          "defaultModel": {
+            "type": "string"
+          },
+          "reasoningModel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "defaultModel",
+          "reasoningModel"
+        ]
+      },
+      "AiDecisionOutcome": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "REJECTED"
+        ]
+      },
+      "AiDecisionDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiDecisionOutcome"
+              }
+            ]
+          },
+          "wasEdited": {
+            "type": "boolean",
+            "description": "True when the user changed the suggestion before accepting it"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "outcome",
+          "wasEdited",
+          "actorId"
+        ]
+      },
+      "AiOutcome": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACCEPTED",
+          "REJECTED",
+          "FAILED"
+        ]
+      },
+      "AiInteractionDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiOutcome"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "feature": {
+            "type": "string"
+          },
+          "promptVersion": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "wasEdited": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "inputTokens": {
+            "type": "number",
+            "nullable": true
+          },
+          "outputTokens": {
+            "type": "number",
+            "nullable": true
+          },
+          "cacheReadTokens": {
+            "type": "number",
+            "nullable": true
+          },
+          "latencyMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "id",
+          "feature",
+          "promptVersion",
+          "model",
+          "wasEdited",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "latencyMs",
+          "errorMessage",
+          "createdAt"
+        ]
+      },
+      "ProblemStatementSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "impact": {
+            "type": "string"
+          },
+          "peopleAffected": {
+            "type": "number",
+            "nullable": true
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "problemStatement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "what",
+          "where",
+          "occurredAt",
+          "impact",
+          "peopleAffected",
+          "downtimeMinutes",
+          "problemStatement"
+        ]
+      },
+      "ProblemStatementResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/ProblemStatementSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "AiLevel": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ]
+      },
+      "MethodRecommendationSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaMethod"
+              }
+            ]
+          },
+          "complexity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiLevel"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "escalationNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "method",
+          "complexity",
+          "reason",
+          "escalationNote"
+        ]
+      },
+      "MethodRecommendationResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/MethodRecommendationSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "NextWhySuggestionDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answerHypothesis": {
+            "type": "string"
+          },
+          "evidenceToCheck": {
+            "type": "string"
+          },
+          "reachesRootCause": {
+            "type": "boolean"
+          },
+          "reasoning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answerHypothesis",
+          "evidenceToCheck",
+          "reachesRootCause",
+          "reasoning"
+        ]
+      },
+      "NextWhyResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/NextWhySuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "FishboneCauseSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "likelihood": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiLevel"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidenceToCheck": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "likelihood",
+          "description",
+          "evidenceToCheck"
+        ]
+      },
+      "FishboneCausesResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FishboneCauseSuggestionDto"
+            }
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "FaultTreeEventsRequestDto": {
+        "type": "object",
+        "properties": {
+          "parentNodeId": {
+            "type": "string",
+            "description": "Event of the fault tree to develop further",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "parentNodeId"
+        ]
+      },
+      "FaultTreeEventSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeNodeType"
+              }
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "evidenceToCheck": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "evidenceToCheck"
+        ]
+      },
+      "FaultTreeEventsSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "gate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FaultTreeGate"
+              }
+            ]
+          },
+          "parentNodeId": {
+            "type": "string"
+          },
+          "gateReason": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaultTreeEventSuggestionDto"
+            }
+          }
+        },
+        "required": [
+          "gate",
+          "parentNodeId",
+          "gateReason",
+          "events"
+        ]
+      },
+      "FaultTreeEventsResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/FaultTreeEventsSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "SuggestedFailureCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/FailureCodeDto"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason"
+        ]
+      },
+      "FailureCodesSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "confidence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiLevel"
+              }
+            ]
+          },
+          "failureMode": {
+            "$ref": "#/components/schemas/SuggestedFailureCodeDto"
+          },
+          "failureMechanism": {
+            "$ref": "#/components/schemas/SuggestedFailureCodeDto"
+          },
+          "failureCause": {
+            "$ref": "#/components/schemas/SuggestedFailureCodeDto"
+          }
+        },
+        "required": [
+          "confidence",
+          "failureMode",
+          "failureMechanism",
+          "failureCause"
+        ]
+      },
+      "FailureCodesResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/FailureCodesSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "ActionSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionType"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "successCriterion": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "alreadyDone": {
+            "type": "boolean",
+            "description": "The technician notes show this action is already done"
+          }
+        },
+        "required": [
+          "type",
+          "description",
+          "successCriterion",
+          "owner",
+          "dueDate",
+          "alreadyDone"
+        ]
+      },
+      "ActionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionSuggestionDto"
+            }
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "SimilarCaseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "similarity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiLevel"
+              }
+            ]
+          },
+          "rcaId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "assetTag": {
+            "type": "string"
+          },
+          "rootCause": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sharedRootCause": {
+            "type": "boolean"
+          },
+          "lesson": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "similarity",
+          "rcaId",
+          "number",
+          "title",
+          "assetTag",
+          "rootCause",
+          "reason",
+          "sharedRootCause",
+          "lesson"
+        ]
+      },
+      "SimilarCasesResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when the text search found no candidates and Claude was not called"
+          },
+          "candidateCount": {
+            "type": "number",
+            "description": "Number of earlier RCAs found by full-text search and compared"
+          },
+          "suggestion": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimilarCaseDto"
+            }
+          }
+        },
+        "required": [
+          "interactionId",
+          "candidateCount",
+          "suggestion"
+        ]
+      },
+      "QualityVerdict": {
+        "type": "string",
+        "enum": [
+          "READY_FOR_APPROVAL",
+          "NEEDS_WORK"
+        ]
+      },
+      "QualityCriterion": {
+        "type": "string",
+        "enum": [
+          "PROBLEM_DEFINED",
+          "EVIDENCE_BACKED",
+          "CAUSAL_LOGIC",
+          "PROCESS_NOT_PERSON",
+          "CODES_CONSISTENT",
+          "PREVENTIVE_PER_ROOT_CAUSE",
+          "ACTIONS_SMART",
+          "VERIFICATION_DEFINED"
+        ]
+      },
+      "QualityResult": {
+        "type": "string",
+        "enum": [
+          "PASS",
+          "WARN",
+          "FAIL"
+        ]
+      },
+      "QualityCheckItemDto": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityCriterion"
+              }
+            ]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityResult"
+              }
+            ]
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "result",
+          "comment"
+        ]
+      },
+      "QualityCheckSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityVerdict"
+              }
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityCheckItemDto"
+            }
+          },
+          "score": {
+            "type": "number"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "checks",
+          "score",
+          "suggestions",
+          "model"
+        ]
+      },
+      "QualityCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/QualityCheckSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "ManagerSummarySuggestionDto": {
+        "type": "object",
+        "properties": {
+          "headline": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "headline",
+          "summary"
+        ]
+      },
+      "ManagerSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/ManagerSummarySuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "StatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStatus"
+              }
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
+      "CategoryCountDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "category",
+          "count"
+        ]
+      },
+      "FailureCauseCountDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "count"
+        ]
+      },
+      "AffectedAssetDto": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workOrderCount": {
+            "type": "number"
+          },
+          "downtimeMinutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetId",
+          "tag",
+          "name",
+          "workOrderCount",
+          "downtimeMinutes"
+        ]
+      },
+      "OverdueActionDto": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string"
+          },
+          "rcaId": {
+            "type": "string"
+          },
+          "rcaNumber": {
+            "type": "string"
+          },
+          "assetTag": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/UserRefDto"
+          },
+          "dueDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "daysOverdue": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "actionId",
+          "rcaId",
+          "rcaNumber",
+          "assetTag",
+          "description",
+          "owner",
+          "dueDate",
+          "daysOverdue"
+        ]
+      },
+      "AiUsageDto": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "number",
+            "description": "Suggestions that reached a decision or are still pending"
+          },
+          "accepted": {
+            "type": "number"
+          },
+          "acceptedWithEdits": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          },
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "cacheReadTokens": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "suggestions",
+          "accepted",
+          "acceptedWithEdits",
+          "rejected",
+          "failed",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens"
+        ]
+      },
+      "InsightsDto": {
+        "type": "object",
+        "properties": {
+          "statusCounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCountDto"
+            }
+          },
+          "rootCauseCategories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCountDto"
+            }
+          },
+          "failureCauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailureCauseCountDto"
+            }
+          },
+          "mostAffectedAssets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffectedAssetDto"
+            }
+          },
+          "overdueActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverdueActionDto"
+            }
+          },
+          "aiUsage": {
+            "$ref": "#/components/schemas/AiUsageDto"
+          }
+        },
+        "required": [
+          "statusCounts",
+          "rootCauseCategories",
+          "failureCauses",
+          "mostAffectedAssets",
+          "overdueActions",
+          "aiUsage"
         ]
       }
     }

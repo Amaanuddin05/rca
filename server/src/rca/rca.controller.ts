@@ -10,23 +10,26 @@ export class RcaController {
   constructor(private readonly rcaService: RcaService) {}
 
   @Get()
-  list(@Query() query: RcaQueryDto): Promise<RcaListItemDto[]> {
+  listRcas(@Query() query: RcaQueryDto): Promise<RcaListItemDto[]> {
     return this.rcaService.list(query);
   }
 
   /** Starts an RCA for a work order */
   @Post()
-  create(@Body() dto: CreateRcaDto): Promise<RcaDetailDto> {
+  createRca(@Body() dto: CreateRcaDto): Promise<RcaDetailDto> {
     return this.rcaService.create(dto);
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<RcaDetailDto> {
+  getRca(@Param('id', ParseUUIDPipe) id: string): Promise<RcaDetailDto> {
     return this.rcaService.get(id);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateRcaDto): Promise<RcaDetailDto> {
+  updateRca(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRcaDto,
+  ): Promise<RcaDetailDto> {
     return this.rcaService.update(id, dto);
   }
 }

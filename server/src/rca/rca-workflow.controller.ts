@@ -12,13 +12,16 @@ export class RcaWorkflowController {
   /** Sends a complete draft to review */
   @Post('submit')
   @HttpCode(HttpStatus.OK)
-  submit(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitRcaDto): Promise<RcaDetailDto> {
+  submitRca(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SubmitRcaDto,
+  ): Promise<RcaDetailDto> {
     return this.workflowService.submit(id, dto);
   }
 
   /** Approves the RCA or sends it back to draft with comments */
   @Post('reviews')
-  review(
+  reviewRca(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateReviewDto,
   ): Promise<RcaDetailDto> {
@@ -28,7 +31,10 @@ export class RcaWorkflowController {
   /** Closes an approved RCA after its actions were verified as effective */
   @Post('close')
   @HttpCode(HttpStatus.OK)
-  close(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CloseRcaDto): Promise<RcaDetailDto> {
+  closeRca(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseRcaDto,
+  ): Promise<RcaDetailDto> {
     return this.workflowService.close(id, dto);
   }
 }

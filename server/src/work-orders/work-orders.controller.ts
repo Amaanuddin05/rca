@@ -9,12 +9,12 @@ export class WorkOrdersController {
   constructor(private readonly workOrdersService: WorkOrdersService) {}
 
   @Get()
-  list(@Query() query: WorkOrderQueryDto): Promise<WorkOrderDto[]> {
+  listWorkOrders(@Query() query: WorkOrderQueryDto): Promise<WorkOrderDto[]> {
     return this.workOrdersService.list(query);
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<WorkOrderDto> {
+  getWorkOrder(@Param('id', ParseUUIDPipe) id: string): Promise<WorkOrderDto> {
     return this.workOrdersService.get(id);
   }
 }

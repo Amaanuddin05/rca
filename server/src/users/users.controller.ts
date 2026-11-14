@@ -9,7 +9,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  list(): Promise<UserDto[]> {
+  listUsers(): Promise<UserDto[]> {
     return this.usersService.list();
   }
 }

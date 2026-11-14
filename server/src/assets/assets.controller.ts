@@ -9,12 +9,12 @@ export class AssetsController {
   constructor(private readonly assetsService: AssetsService) {}
 
   @Get()
-  list(): Promise<AssetListItemDto[]> {
+  listAssets(): Promise<AssetListItemDto[]> {
     return this.assetsService.list();
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<AssetDetailDto> {
+  getAsset(@Param('id', ParseUUIDPipe) id: string): Promise<AssetDetailDto> {
     return this.assetsService.get(id);
   }
 }
