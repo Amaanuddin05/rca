@@ -1,0 +1,133 @@
+@if (store.rca(); as rca) {
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2 text-sm text-muted-color">
+          <a routerLink="/rcas" class="text-primary no-underline">RCAs</a>
+          <i class="pi pi-angle-right"></i>
+          <span>{{ rca.number }}</span>
+        </div>
+        <h1 class="m-0 text-2xl font-semibold">{{ rca.title }}</h1>
+        <div class="flex flex-wrap items-center gap-2">
+          <p-tag
+            [value]="statusLabels[rca.status].label"
+            [severity]="statusLabels[rca.status].severity"
+          />
+          <p-tag [value]="methodLabels[rca.method]" severity="secondary" icon="pi pi-sitemap" />
+          <span class="text-sm text-muted-color">
+            Owner {{ rca.owner.name }} · {{ rca.workOrder.number }} ·
+            <a
+              [routerLink]="['/assets', rca.workOrder.asset.id]"
+              class="text-primary no-underline"
+              >{{ rca.workOrder.asset.tag }}</a
+            >
+            {{ rca.workOrder.asset.name }} · {{ rca.workOrder.asset.location.building }},
+            {{ rca.workOrder.asset.location.area }}
+          </span>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @if (rca.status === inReview) {
+          <p-button
+            label="Open review"
+            icon="pi pi-check-square"
+            [routerLink]="['/review', rca.id]"
+          />
+        }
+        @if (store.editable()) {
+          <p-button
+            label="Submit for review"
+            icon="pi pi-send"
+            [disabled]="!rca.readiness.ready"
+            [loading]="store.saving()"
+            (onClick)="submit()"
+          />
+        }
+      </div>
+    </div>
+
+    @if (store.editable() && !rca.readiness.ready) {
+      <p-message severity="info" icon="pi pi-list-check">
+        <div class="flex flex-col gap-1">
+          <span class="font-semibold">Before you can submit:</span>
+          <ul class="m-0 pl-4">
+            @for (issue of rca.readiness.issues; track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        </div>
+      </p-message>
+    }
+    @if (rca.reviews.length > 0 && store.editable()) {
+      @let lastReview = rca.reviews[rca.reviews.length - 1];
+      @if (lastReview.decision === 'CHANGES_REQUESTED') {
+        <p-message severity="warn" icon="pi pi-comment">
+          {{ lastReview.reviewer.name }} sent this back on
+          {{ lastReview.createdAt | date: 'd MMM' }}: {{ lastReview.comments }}
+        </p-message>
+      }
+    }
+
+    <div class="grid gap-4 xl:grid-cols-[1fr_22rem]">
+      <div class="rounded-border bg-surface-0 p-4 dark:bg-surface-900">
+        <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)" [scrollable]="true">
+          <p-tablist>
+            <p-tab value="problem"><i class="pi pi-exclamation-circle"></i> 1. Problem</p-tab>
+            <p-tab value="root-cause"><i class="pi pi-flag"></i> 2. Root cause</p-tab>
+            <p-tab value="actions"><i class="pi pi-list-check"></i> 3. Actions</p-tab>
+            <p-tab value="verification"><i class="pi pi-verified"></i> 4. Verification</p-tab>
+            <p-tab value="ai-log"><i class="pi pi-history"></i> AI log</p-tab>
+          </p-tablist>
+          <p-tabpanels>
+            <p-tabpanel value="problem">
+              <div class="flex flex-col gap-8">
+                <app-problem-section />
+                <app-timeline-section />
+              </div>
+            </p-tabpanel>
+            <p-tabpanel value="root-cause"><app-root-cause-section /></p-tabpanel>
+            <p-tabpanel value="actions"><app-actions-section /></p-tabpanel>
+            <p-tabpanel value="verification"><app-verification-section /></p-tabpanel>
+            <p-tabpanel value="ai-log">
+              @if (activeTab() === 'ai-log') {
+                <app-ai-log-section [rcaId]="rca.id" />
+              }
+            </p-tabpanel>
+          </p-tabpanels>
+        </p-tabs>
+      </div>
+
+      <aside class="flex flex-col gap-3 rounded-border bg-surface-0 p-4 dark:bg-surface-900">
+        <h2 class="m-0 text-base font-semibold">Work order {{ rca.workOrder.number }}</h2>
+        <div class="flex flex-wrap gap-2">
+          <p-tag [value]="rca.workOrder.asset.assetClass.name" severity="secondary" />
+        </div>
+        <p class="m-0">{{ rca.workOrder.description }}</p>
+        <div>
+          <div class="text-sm font-semibold">Technician notes</div>
+          <p class="m-0 text-sm">{{ rca.workOrder.technicianNotes ?? 'No notes.' }}</p>
+          @if (rca.workOrder.technician) {
+            <small class="text-muted-color">– {{ rca.workOrder.technician.name }}</small>
+          }
+        </div>
+        <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt class="text-muted-color">Reported</dt>
+          <dd class="m-0">{{ rca.workOrder.reportedAt | date: 'd MMM y, HH:mm' }}</dd>
+          <dt class="text-muted-color">Completed</dt>
+          <dd class="m-0">{{ (rca.workOrder.completedAt | date: 'd MMM y, HH:mm') ?? '–' }}</dd>
+          <dt class="text-muted-color">Downtime</dt>
+          <dd class="m-0">{{ rca.workOrder.downtimeMinutes ?? '–' }} min</dd>
+          <dt class="text-muted-color">Asset</dt>
+          <dd class="m-0">
+            {{ rca.workOrder.asset.manufacturer }} {{ rca.workOrder.asset.model }}
+          </dd>
+        </dl>
+      </aside>
+    </div>
+  </div>
+} @else {
+  <div class="flex flex-col gap-3">
+    <p-skeleton width="20rem" height="2rem" />
+    <p-skeleton height="24rem" />
+  </div>
+}

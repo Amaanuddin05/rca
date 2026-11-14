@@ -1,0 +1,249 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="m-0 text-lg font-semibold">Corrective and preventive actions</h2>
+      <p class="m-0 text-sm text-muted-color">
+        Corrective actions fix this case. Preventive actions remove the root cause everywhere it can
+        occur. Each needs an owner, a due date and a way to check it worked.
+      </p>
+    </div>
+    @if (store.editable()) {
+      <div class="flex flex-wrap gap-2">
+        <app-ai-button label="Suggest actions" [loading]="asking()" (ask)="askAi()" />
+        <p-button
+          label="Corrective"
+          icon="pi pi-plus"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="openNew(corrective)"
+        />
+        <p-button
+          label="Preventive"
+          icon="pi pi-plus"
+          size="small"
+          (onClick)="openNew(preventive)"
+        />
+      </div>
+    }
+  </div>
+
+  @if (suggestion(); as draft) {
+    <app-ai-suggestion-card
+      heading="Suggested CAPA"
+      acceptLabel="Add selected actions"
+      (accept)="accept(draft)"
+      (discard)="discard(draft)"
+    >
+      <div class="flex flex-col gap-3">
+        @for (action of draft.edit; track $index; let i = $index) {
+          <div class="flex items-start gap-3 rounded-border border border-surface p-3">
+            <p-checkbox [binary]="true" [(ngModel)]="action.selected" ariaLabel="Add this action" />
+            <div class="grid flex-1 gap-2 md:grid-cols-[1fr_14rem_12rem]">
+              <div class="flex flex-col gap-1">
+                <div class="flex flex-wrap gap-2">
+                  <p-tag
+                    [value]="typeLabels[action.type].label"
+                    [severity]="typeLabels[action.type].severity"
+                  />
+                  @if (action.alreadyDone) {
+                    <p-tag value="Already done" severity="success" icon="pi pi-check" />
+                  }
+                </div>
+                <textarea
+                  pTextarea
+                  rows="2"
+                  [(ngModel)]="action.description"
+                  aria-label="Action"
+                ></textarea>
+                <textarea
+                  pTextarea
+                  rows="1"
+                  [(ngModel)]="action.successCriterion"
+                  aria-label="Success criterion"
+                ></textarea>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label [for]="'ai-owner-' + i" class="text-sm font-medium">Owner</label>
+                <p-select
+                  [inputId]="'ai-owner-' + i"
+                  [options]="currentUser.users()"
+                  optionLabel="name"
+                  optionValue="id"
+                  [(ngModel)]="action.ownerId"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label [for]="'ai-due-' + i" class="text-sm font-medium">Due</label>
+                <p-datepicker
+                  [inputId]="'ai-due-' + i"
+                  dateFormat="d M yy"
+                  [(ngModel)]="action.dueDate"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </app-ai-suggestion-card>
+  }
+
+  @if (store.rca(); as rca) {
+    <p-table [value]="rca.actions" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th>Type</th>
+          <th>Action</th>
+          <th>Owner</th>
+          <th>Due</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-action>
+        <tr>
+          <td>
+            <p-tag
+              [value]="lookup(typeLabels, action.type).label"
+              [severity]="lookup(typeLabels, action.type).severity"
+            />
+          </td>
+          <td>
+            <div>{{ action.description }}</div>
+            @if (action.successCriterion) {
+              <small class="text-muted-color"
+                ><i class="pi pi-verified"></i> {{ action.successCriterion }}</small
+              >
+            }
+          </td>
+          <td class="whitespace-nowrap">
+            {{ action.owner.name }}
+            <div class="text-sm text-muted-color">{{ action.owner.jobTitle }}</div>
+          </td>
+          <td class="whitespace-nowrap">
+            {{ action.dueDate | date: 'd MMM y' }}
+            @if (action.overdue) {
+              <p-tag value="Overdue" severity="danger" class="ml-1" />
+            }
+          </td>
+          <td class="min-w-36">
+            @if (store.actionsTrackable()) {
+              <p-select
+                [options]="statusOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="action.status"
+                (ngModelChange)="setStatus(action, $event)"
+                ariaLabel="Action status"
+                size="small"
+              />
+            } @else {
+              <p-tag
+                [value]="lookup(statusLabels, action.status).label"
+                [severity]="lookup(statusLabels, action.status).severity"
+              />
+            }
+          </td>
+          <td class="whitespace-nowrap text-right">
+            @if (store.editable()) {
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                ariaLabel="Edit action"
+                (onClick)="openEdit(action)"
+              />
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                ariaLabel="Delete action"
+                (onClick)="remove(action)"
+              />
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6" class="text-center text-muted-color">No actions yet.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</div>
+
+@if (form(); as f) {
+  <p-dialog
+    [header]="f.id ? 'Edit action' : 'New action'"
+    [visible]="true"
+    (visibleChange)="!$event && form.set(null)"
+    [modal]="true"
+    class="w-full max-w-xl"
+  >
+    <div class="flex flex-col gap-3">
+      <p-selectbutton
+        [options]="typeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="f.type"
+        [allowEmpty]="false"
+        ariaLabel="Action type"
+      />
+      <div class="flex flex-col gap-1">
+        <label for="action-description" class="text-sm font-medium">Action</label>
+        <textarea pTextarea id="action-description" rows="3" [(ngModel)]="f.description"></textarea>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="action-criterion" class="text-sm font-medium">Success criterion</label>
+        <textarea
+          pTextarea
+          id="action-criterion"
+          rows="2"
+          placeholder="How will we know it worked?"
+          [(ngModel)]="f.successCriterion"
+        ></textarea>
+      </div>
+      <div class="grid gap-3 md:grid-cols-3">
+        <div class="flex flex-col gap-1">
+          <label for="action-owner" class="text-sm font-medium">Owner</label>
+          <p-select
+            inputId="action-owner"
+            [options]="currentUser.users()"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Select owner"
+            [(ngModel)]="f.ownerId"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="action-due" class="text-sm font-medium">Due date</label>
+          <p-datepicker inputId="action-due" dateFormat="d M yy" [(ngModel)]="f.dueDate" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="action-status" class="text-sm font-medium">Status</label>
+          <p-select
+            inputId="action-status"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="f.status"
+          />
+        </div>
+      </div>
+    </div>
+    <ng-template #footer>
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="form.set(null)" />
+      <p-button
+        label="Save"
+        icon="pi pi-save"
+        [disabled]="!f.description.trim() || !f.ownerId || !f.dueDate"
+        [loading]="store.saving()"
+        (onClick)="saveForm(f)"
+      />
+    </ng-template>
+  </p-dialog>
+}

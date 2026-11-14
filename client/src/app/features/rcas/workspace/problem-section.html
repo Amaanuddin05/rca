@@ -1,0 +1,148 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="m-0 text-lg font-semibold">Problem description</h2>
+      <p class="m-0 text-sm text-muted-color">
+        What happened, where, when, how big and the impact. Describe the symptom, not the cause.
+      </p>
+    </div>
+    @if (store.editable()) {
+      <app-ai-button label="Draft from work order" [loading]="asking()" (ask)="askAi()" />
+    }
+  </div>
+
+  @if (suggestion(); as draft) {
+    <app-ai-suggestion-card
+      heading="Problem description"
+      acceptLabel="Use this description"
+      (accept)="accept(draft)"
+      (discard)="discard(draft)"
+    >
+      <div class="grid gap-3 md:grid-cols-2">
+        <div class="flex flex-col gap-1">
+          <label for="ai-what" class="text-sm font-medium">What</label>
+          <textarea pTextarea id="ai-what" rows="2" [(ngModel)]="draft.edit.what"></textarea>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-impact" class="text-sm font-medium">Impact</label>
+          <textarea pTextarea id="ai-impact" rows="2" [(ngModel)]="draft.edit.impact"></textarea>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-where" class="text-sm font-medium">Where</label>
+          <input pInputText id="ai-where" [(ngModel)]="draft.edit.where" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-when" class="text-sm font-medium">When</label>
+          <p-datepicker
+            inputId="ai-when"
+            [showTime]="true"
+            hourFormat="24"
+            dateFormat="d M yy"
+            [ngModel]="suggestedOccurredAt()"
+            (ngModelChange)="suggestedOccurredAt.set($event)"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-people" class="text-sm font-medium">People affected</label>
+          <p-inputnumber inputId="ai-people" [(ngModel)]="draft.edit.peopleAffected" [min]="0" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-downtime" class="text-sm font-medium">Downtime (minutes)</label>
+          <p-inputnumber inputId="ai-downtime" [(ngModel)]="draft.edit.downtimeMinutes" [min]="0" />
+        </div>
+        <div class="flex flex-col gap-1 md:col-span-2">
+          <label for="ai-statement" class="text-sm font-medium">Problem statement</label>
+          <textarea
+            pTextarea
+            id="ai-statement"
+            rows="3"
+            [(ngModel)]="draft.edit.problemStatement"
+          ></textarea>
+        </div>
+      </div>
+    </app-ai-suggestion-card>
+  }
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="flex flex-col gap-1">
+      <label for="what" class="text-sm font-medium">What happened</label>
+      <textarea
+        pTextarea
+        id="what"
+        rows="3"
+        [(ngModel)]="form().problemWhat"
+        [disabled]="!store.editable()"
+      ></textarea>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="impact" class="text-sm font-medium">Impact</label>
+      <textarea
+        pTextarea
+        id="impact"
+        rows="3"
+        [(ngModel)]="form().impact"
+        [disabled]="!store.editable()"
+      ></textarea>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="where" class="text-sm font-medium">Where</label>
+      <input
+        pInputText
+        id="where"
+        [(ngModel)]="form().problemWhere"
+        [disabled]="!store.editable()"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="when" class="text-sm font-medium">When it started</label>
+      <p-datepicker
+        inputId="when"
+        [showTime]="true"
+        hourFormat="24"
+        dateFormat="d M yy"
+        [(ngModel)]="form().occurredAt"
+        [disabled]="!store.editable()"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="people" class="text-sm font-medium">People affected</label>
+      <p-inputnumber
+        inputId="people"
+        [(ngModel)]="form().peopleAffected"
+        [min]="0"
+        [disabled]="!store.editable()"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="downtime" class="text-sm font-medium">Downtime (minutes)</label>
+      <p-inputnumber
+        inputId="downtime"
+        [(ngModel)]="form().downtimeMinutes"
+        [min]="0"
+        [disabled]="!store.editable()"
+      />
+    </div>
+    <div class="flex flex-col gap-1 md:col-span-2">
+      <label for="statement" class="text-sm font-medium">Problem statement</label>
+      <textarea
+        pTextarea
+        id="statement"
+        rows="3"
+        placeholder="On 4 March at 10:15, AHU-03 stopped, leaving Level 2 (about 120 staff) without cooling for 3 hours."
+        [(ngModel)]="form().problemStatement"
+        [disabled]="!store.editable()"
+      ></textarea>
+    </div>
+  </div>
+
+  @if (store.editable()) {
+    <div class="flex justify-end">
+      <p-button
+        label="Save problem"
+        icon="pi pi-save"
+        [loading]="store.saving()"
+        (onClick)="save()"
+      />
+    </div>
+  }
+</div>

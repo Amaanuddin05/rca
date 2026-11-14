@@ -1,0 +1,223 @@
+<div class="flex flex-col gap-6">
+  <section class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="m-0 text-lg font-semibold">Confirmed root cause</h2>
+        <p class="m-0 text-sm text-muted-color">
+          The process, design or organisational gap that allowed the failure, confirmed by evidence.
+          Not a person, and not only the part that broke.
+        </p>
+      </div>
+      @if (store.editable()) {
+        <app-ai-button label="Suggest failure codes" [loading]="askingCodes()" (ask)="askCodes()" />
+      }
+    </div>
+
+    @if (codeSuggestion(); as suggestion) {
+      <app-ai-suggestion-card
+        heading="ISO 14224 failure coding"
+        acceptLabel="Use these codes"
+        (accept)="acceptCodes(suggestion.draft)"
+        (discard)="discardCodes(suggestion.draft)"
+      >
+        <div class="mb-3">
+          <p-tag
+            [value]="'Confidence ' + suggestion.detail.confidence.toLowerCase()"
+            [severity]="levels[suggestion.detail.confidence]"
+          />
+        </div>
+        <div class="grid gap-3 md:grid-cols-3">
+          <div class="flex flex-col gap-1">
+            <label for="ai-mode" class="text-sm font-medium">Failure mode</label>
+            <p-select
+              inputId="ai-mode"
+              [options]="store.codesByType().modes"
+              optionLabel="label"
+              optionValue="id"
+              [(ngModel)]="suggestion.draft.edit.failureModeId"
+            />
+            <small class="text-muted-color">{{ suggestion.detail.failureMode.reason }}</small>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="ai-mechanism" class="text-sm font-medium">Failure mechanism</label>
+            <p-select
+              inputId="ai-mechanism"
+              [options]="store.codesByType().mechanisms"
+              optionLabel="label"
+              optionValue="id"
+              [(ngModel)]="suggestion.draft.edit.failureMechanismId"
+            />
+            <small class="text-muted-color">{{ suggestion.detail.failureMechanism.reason }}</small>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="ai-cause" class="text-sm font-medium">Failure cause</label>
+            <p-select
+              inputId="ai-cause"
+              [options]="store.codesByType().causes"
+              optionLabel="label"
+              optionValue="id"
+              [(ngModel)]="suggestion.draft.edit.failureCauseId"
+            />
+            <small class="text-muted-color">{{ suggestion.detail.failureCause.reason }}</small>
+          </div>
+        </div>
+      </app-ai-suggestion-card>
+    }
+
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="flex flex-col gap-1 md:col-span-2">
+        <label for="root-cause" class="text-sm font-medium">Root cause</label>
+        <textarea
+          pTextarea
+          id="root-cause"
+          rows="3"
+          placeholder="e.g. The planned maintenance checklist for AHUs is incomplete because templates are not reviewed against manufacturer requirements."
+          [(ngModel)]="form().rootCause"
+          [disabled]="!store.editable()"
+        ></textarea>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="category" class="text-sm font-medium">6M category</label>
+        <p-select
+          inputId="category"
+          [options]="categoryOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select category"
+          [(ngModel)]="form().rootCauseCategory"
+          [disabled]="!store.editable()"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="mode" class="text-sm font-medium">Failure mode</label>
+        <p-select
+          inputId="mode"
+          [options]="store.codesByType().modes"
+          optionLabel="label"
+          optionValue="id"
+          placeholder="How the failure showed"
+          [(ngModel)]="form().failureModeId"
+          [disabled]="!store.editable()"
+          [showClear]="true"
+        >
+          <ng-template #item let-code
+            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
+          >
+        </p-select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="mechanism" class="text-sm font-medium">Failure mechanism</label>
+        <p-select
+          inputId="mechanism"
+          [options]="store.codesByType().mechanisms"
+          optionLabel="label"
+          optionValue="id"
+          placeholder="What physically happened"
+          [(ngModel)]="form().failureMechanismId"
+          [disabled]="!store.editable()"
+          [showClear]="true"
+        >
+          <ng-template #item let-code
+            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
+          >
+        </p-select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="cause" class="text-sm font-medium">Failure cause</label>
+        <p-select
+          inputId="cause"
+          [options]="store.codesByType().causes"
+          optionLabel="label"
+          optionValue="id"
+          placeholder="Why it was allowed to happen"
+          [(ngModel)]="form().failureCauseId"
+          [disabled]="!store.editable()"
+          [showClear]="true"
+        >
+          <ng-template #item let-code
+            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
+          >
+        </p-select>
+      </div>
+    </div>
+    @if (store.editable()) {
+      <div class="flex justify-end">
+        <p-button
+          label="Save root cause"
+          icon="pi pi-save"
+          [loading]="store.saving()"
+          (onClick)="save()"
+        />
+      </div>
+    }
+  </section>
+
+  <section class="flex flex-col gap-3 border-t border-surface pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="m-0 text-base font-semibold">Similar earlier cases</h3>
+        <p class="m-0 text-sm text-muted-color">
+          Full-text search over earlier RCAs, then the assistant compares the candidates.
+        </p>
+      </div>
+      <app-ai-button label="Find similar cases" [loading]="askingSimilar()" (ask)="findSimilar()" />
+    </div>
+    @if (similar(); as result) {
+      <div class="flex flex-col gap-2">
+        <small class="text-muted-color"
+          >{{ result.candidateCount }} candidates found by text search,
+          {{ result.cases.length }} judged related.</small
+        >
+        @for (item of result.cases; track item.rcaId) {
+          <div class="rounded-border border border-surface p-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                [routerLink]="['/rcas', item.rcaId]"
+                class="font-medium text-primary no-underline"
+                >{{ item.number }}</a
+              >
+              <span>{{ item.title }}</span>
+              <p-tag [value]="item.assetTag" severity="secondary" />
+              <p-tag
+                [value]="rcaStatus[item.status].label"
+                [severity]="rcaStatus[item.status].severity"
+              />
+              <p-tag
+                [value]="'Similarity ' + item.similarity.toLowerCase()"
+                [severity]="levels[item.similarity]"
+              />
+              @if (item.sharedRootCause) {
+                <p-tag value="Same root cause" severity="danger" icon="pi pi-replay" />
+              }
+            </div>
+            <p class="m-0 mt-2">{{ item.reason }}</p>
+            <p class="m-0 mt-1 text-sm">
+              <span class="font-semibold">Lesson:</span> {{ item.lesson }}
+            </p>
+            @if (item.rootCause) {
+              <p class="m-0 mt-1 text-sm text-muted-color">
+                Earlier root cause: {{ item.rootCause }}
+              </p>
+            }
+          </div>
+        } @empty {
+          <p class="m-0 text-muted-color">No related earlier cases.</p>
+        }
+        <div class="flex justify-end gap-2">
+          <p-button
+            label="Not useful"
+            severity="secondary"
+            [text]="true"
+            (onClick)="closeSimilar(false)"
+          />
+          <p-button
+            label="Useful, close"
+            icon="pi pi-check"
+            [outlined]="true"
+            (onClick)="closeSimilar(true)"
+          />
+        </div>
+      </div>
+    }
+  </section>
+</div>

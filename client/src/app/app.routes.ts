@@ -13,5 +13,11 @@ export const routes: Routes = [
     title: 'Root cause analyses',
     loadComponent: () => import('./features/rcas/rca-list.page').then((m) => m.RcaListPage),
   },
+  {
+    path: 'rcas/:id',
+    title: 'RCA workspace',
+    loadComponent: () =>
+      import('./features/rcas/workspace/rca-workspace.page').then((m) => m.RcaWorkspacePage),
+  },
   { path: '**', redirectTo: 'work-orders' },
 ];

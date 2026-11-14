@@ -1,0 +1,110 @@
+<div class="flex flex-col gap-6">
+  <section class="flex flex-col gap-4">
+    <div>
+      <h2 class="m-0 text-lg font-semibold">Verification of effectiveness</h2>
+      <p class="m-0 text-sm text-muted-color">
+        How and when you will check that the actions worked (ISO 9001 clause 10.2). Record the
+        result after approval to close the RCA.
+      </p>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="flex flex-col gap-1 md:col-span-2">
+        <label for="criteria" class="text-sm font-medium">Verification criteria</label>
+        <input
+          pInputText
+          id="criteria"
+          placeholder="e.g. No belt-related AHU trips in the next 6 months"
+          [(ngModel)]="form().verificationCriteria"
+          [disabled]="!store.editable()"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="verify-by" class="text-sm font-medium">Verify by</label>
+        <p-datepicker
+          inputId="verify-by"
+          dateFormat="d M yy"
+          [(ngModel)]="form().verifyBy"
+          [disabled]="!store.editable()"
+        />
+      </div>
+      <div class="flex flex-col gap-1 md:col-span-2">
+        <label for="result" class="text-sm font-medium">Verification result</label>
+        <textarea
+          pTextarea
+          id="result"
+          rows="2"
+          placeholder="Recorded after the actions have had time to work"
+          [(ngModel)]="form().verificationResult"
+          [disabled]="!verificationEditable()"
+        ></textarea>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="verified-at" class="text-sm font-medium">Verified on</label>
+        <p-datepicker
+          inputId="verified-at"
+          dateFormat="d M yy"
+          [(ngModel)]="form().verifiedAt"
+          [disabled]="!verificationEditable()"
+        />
+      </div>
+    </div>
+    @if (verificationEditable()) {
+      <div class="flex justify-end">
+        <p-button
+          label="Save verification"
+          icon="pi pi-save"
+          [loading]="store.saving()"
+          (onClick)="saveVerification()"
+        />
+      </div>
+    }
+  </section>
+
+  <section class="flex flex-col gap-4 border-t border-surface pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="m-0 text-lg font-semibold">Summary for managers</h2>
+        <p class="m-0 text-sm text-muted-color">
+          Plain language, no codes: what happened, why, and what will stop it.
+        </p>
+      </div>
+      @if (summaryEditable()) {
+        <app-ai-button label="Draft summary" [loading]="asking()" (ask)="askAi()" />
+      }
+    </div>
+    @if (suggestion(); as draft) {
+      <app-ai-suggestion-card
+        heading="Manager summary"
+        acceptLabel="Use this summary"
+        (accept)="accept(draft)"
+        (discard)="discard(draft)"
+      >
+        <div class="flex flex-col gap-2">
+          <label for="ai-headline" class="text-sm font-medium">Headline</label>
+          <input pInputText id="ai-headline" [(ngModel)]="draft.edit.headline" />
+          <label for="ai-summary" class="text-sm font-medium">Summary</label>
+          <textarea pTextarea id="ai-summary" rows="6" [(ngModel)]="draft.edit.summary"></textarea>
+        </div>
+      </app-ai-suggestion-card>
+    }
+    <label for="summary" class="sr-only">Summary</label>
+    <textarea
+      pTextarea
+      id="summary"
+      rows="6"
+      [ngModel]="summary()"
+      (ngModelChange)="summary.set($event)"
+      [disabled]="!summaryEditable()"
+    ></textarea>
+    @if (summaryEditable()) {
+      <div class="flex justify-end">
+        <p-button
+          label="Save summary"
+          icon="pi pi-save"
+          [loading]="store.saving()"
+          (onClick)="saveSummary()"
+        />
+      </div>
+    }
+  </section>
+</div>
