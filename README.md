@@ -1,13 +1,33 @@
 # RCA
 
-Work orders and root cause analysis with AI assistance.
+Root Cause Analysis for CAFM work orders, with Claude assisting at each step. A work order tells you
+what failed and how it was fixed; an RCA finds out **why**, confirms it with evidence and ends with
+corrective and preventive actions (CAPA) that are verified later.
 
-| Folder    | App                                                                |
-| --------- | ------------------------------------------------------------------ |
-| `client/` | Angular 21, PrimeNG 21 (Aura), Tailwind CSS 4                      |
-| `server/` | NestJS 11, Prisma ORM 7 + PostgreSQL, Swagger/OpenAPI, Claude API  |
+The design, the methods and standards chosen and how AI output is controlled are described in
+[docs/design-note.md](docs/design-note.md).
 
-Project rules and the full tech stack are in [CLAUDE.md](CLAUDE.md).
+| Folder    | App                                                               |
+| --------- | ----------------------------------------------------------------- |
+| `client/` | Angular 21, PrimeNG 21 (Aura), Tailwind CSS 4                     |
+| `server/` | NestJS 11, Prisma ORM 7 + PostgreSQL, Swagger/OpenAPI, Claude API |
+
+## Features
+
+- **Work orders**: seeded sample work orders with search and filters; *Start RCA* copies location,
+  time, downtime and a first timeline from the work order.
+- **RCA list**: status (Draft, In review, Approved, Closed), method, owner, open and overdue
+  actions; filter and search.
+- **RCA workspace**: problem description and timeline, analysis with **5 Whys**, **Fishbone (6M)**
+  or **Fault Tree (AND/OR)**, confirmed root cause with 6M category and ISO 14224 failure codes,
+  corrective and preventive actions, verification of effectiveness, manager summary and an AI audit
+  trail. Submit is enabled once the readiness checks pass.
+- **Review**: the reviewer sees the full RCA, runs an AI quality check (Opus) and approves or sends
+  it back with comments. Owners cannot review their own RCA.
+- **Insights**: recurring root causes, ISO 14224 failure causes, downtime by asset, overdue actions
+  and AI acceptance rates.
+- **AI assistant** (optional): every suggestion is editable and only saved when the user accepts it.
+  Without an API key the app works fully and the AI buttons are disabled.
 
 ## Prerequisites
 
@@ -19,7 +39,8 @@ Project rules and the full tech stack are in [CLAUDE.md](CLAUDE.md).
 ## First-time setup
 
 1. Create a database, e.g. `rca_dev`, in your local PostgreSQL.
-2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL` and `ANTHROPIC_API_KEY`.
+2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`. Add `ANTHROPIC_API_KEY`
+   (a Console API key on one line) to turn the AI assistant on.
 3. Install dependencies (the server runs `prisma generate` on install):
 
    ```bash
@@ -27,7 +48,20 @@ Project rules and the full tech stack are in [CLAUDE.md](CLAUDE.md).
    npm --prefix client install
    ```
 
-4. Apply migrations: `npm --prefix server run prisma:migrate`.
+4. Apply migrations and load the sample data (13 work orders, 24 assets, 5 earlier RCAs):
+
+   ```bash
+   npm --prefix server exec prisma migrate deploy
+   npm --prefix server exec prisma db seed
+   ```
+
+   The seed clears the tables first, so run it again at any time to reset the demo.
+
+5. Generate the Angular API client:
+
+   ```bash
+   npm --prefix client run generate:api
+   ```
 
 ## Run
 
@@ -36,9 +70,21 @@ npm --prefix server run start:dev   # http://localhost:3000/api, docs at /api/do
 npm --prefix client start           # http://localhost:4200
 ```
 
+Pick a user in the top right. Technicians and planners own RCAs; reviewers and managers approve.
+
+## Demo script
+
+1. **Worked example**: on *Work orders* open **WO-1042** (AHU-03 tripped) → *Start RCA*. Draft the
+   problem from the work order, ask for a method, build the 5 Whys, find similar cases (RCA-0001 had
+   the same belt failure on AHU-07, fixed only on that unit), choose failure codes, suggest actions,
+   set verification, submit. Switch to *Priya Nair* and review with the AI quality check.
+2. **Second example**: **WO-1057**, chiller CH-02 high-pressure trip from fouled condenser tubes
+   after the water treatment contract lapsed. A good fishbone case (Material, Method).
+3. **Fault tree**: **RCA-0005**, generator failed to start on test (AND gate on battery and charger).
+
 ## API client (never hand-write API services)
 
-After changing controllers or DTOs on the server:
+After changing controllers or DTOs on the server (stop `start:dev` first, the export rebuilds `dist`):
 
 ```bash
 npm --prefix server run openapi:export   # writes server/openapi.json
@@ -49,3 +95,12 @@ npm --prefix client run generate:api     # regenerates client/src/app/core/api
 
 Edit `server/prisma/schema.prisma`, then run `npm --prefix server run prisma:migrate -- --name <change>`.
 Commit the generated migration. Never use `prisma db push`.
+
+## Quality checks
+
+```bash
+npm --prefix server run lint
+npm --prefix server test
+npm --prefix client run lint
+npm --prefix client run build
+```

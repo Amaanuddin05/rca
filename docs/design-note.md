@@ -1,0 +1,94 @@
+# Root Cause Analysis for work orders: design note
+
+## 1. Goal
+
+A work order records *what* failed and *how* it was fixed. This app adds *why* it failed. It does that with a structured Root Cause Analysis (RCA) attached to the work order, and Claude assists at each step. The AI suggests and the user decides: no AI output reaches the record until a person has reviewed, edited if needed, and accepted it.
+
+## 2. Methods and standards chosen, and why
+
+| Choice | Where it appears | Why |
+| --- | --- | --- |
+| **6-step RCA process** (describe, evidence and timeline, analyse, confirm, CAPA, review and verify) | Workspace tabs 1–5, review page, status flow | The common core of ISO 9001 §10.2, 8D and ITIL problem management. The tabs follow the steps so users don't have to learn them separately. |
+| **5 Whys** | Default method | Best fit for routine single-chain failures, which are most facility work orders. The AI proposes the next *why* as a hypothesis plus the evidence needed to confirm it. |
+| **Fishbone (6M)** | Optional method | For failures with several contributing factors. "Mother Nature" is stored as `ENVIRONMENT`. The confirmed root cause is always tagged with a 6M category, so recurring Method or Material gaps show up in Insights. |
+| **Fault Tree Analysis (IEC 61025)** | Optional method | Needed for safety-critical and redundant systems (generators, lifts, standby pumps), where AND/OR logic matters. It is modelled as a self-referencing table, with server-side checks for one top event, gates on non-basic events and no children below basic events. |
+| **8D** | Advice only | 8D is a team process, not an analysis method. When a case is severe or recurring, the method recommendation includes an escalation note. |
+| **FMEA (IEC 60812)** | Not built | It is proactive, not done after an event. Its failure modes are the same vocabulary as the ISO 14224 modes we use, so an FMEA module could reuse the catalog. |
+| **ISO 14224** failure mode / mechanism / cause | Root cause tab, `FailureCode` catalog | Gives comparable failure data across sites (the same idea as Maximo's Problem/Cause/Remedy and SAP PM catalog codes). Failure modes are filtered by equipment class. |
+| **EN 13306** | Wording | Corrective vs preventive maintenance, failure vs fault. Used in labels and prompts. |
+| **ISO 9001 §10.2 / ISO 45001** | Readiness checks, verification step, CLOSED status | An RCA cannot be submitted without corrective and preventive actions and a verification plan. It cannot be closed until effectiveness has been verified and all actions are done. |
+| **ISO 55000 / 41001** | Insights | Learning from failures across assets: recurring causes, problem assets, overdue actions. |
+| **ITIL 4 Problem Management** | Data model | The work order is the incident (service restored). The RCA is the problem record (root cause, known error), linked 1:1. |
+
+**Product patterns used as reference** (no screens or names copied):
+- MaintainX and Maximo: start the RCA from the work order, copy the incident period and downtime automatically, narrow the code options to the asset class, and show RCAs on the asset page.
+- ServiceNow: problem linked to an incident.
+- TapRooT and EasyRCA: guided timeline, cause tree, action tracking.
+- MaintainX CoPilot: an assistant grounded in OEM manuals. This is the planned RAG extension (section 6).
+
+## 3. Data model
+
+PostgreSQL with Prisma 7 migrations. Every table has `createdAt`/`updatedAt` as `timestamptz`, and all fixed vocabularies are database enums.
+
+```
+User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── FailureCode (MODE|MECHANISM|CAUSE)
+      │       │            └── Location
+      │       └── 1:1 ── Rca ──< TimelineEvent
+      │                   ├──< WhyStep (position)
+      │                   ├──< FishboneCause (6M category, isRootCause)
+      │                   ├──< FaultTreeNode (self-relation, gate AND|OR)
+      ├───────────────────┼──< CapaAction (CORRECTIVE|PREVENTIVE, owner, due, status)
+      ├───────────────────┼──< RcaReview (APPROVED|CHANGES_REQUESTED, comments)
+      └───────────────────┴──< AiInteraction (feature, prompt version, model, tokens, outcome)
+```
+
+- **Status flow:** `DRAFT → IN_REVIEW → APPROVED → CLOSED`, with `IN_REVIEW → DRAFT` when changes are requested. Transitions are conditional updates (`WHERE status = …`), so two users can't move the same RCA at once.
+- **Edit rules:** analysis content can change only in DRAFT. Action progress and verification can change in DRAFT and APPROVED.
+- **Search:** `Rca.searchVector` is a generated, weighted `tsvector` column with a GIN index, written as SQL in the migration.
+- **Queries:** no N+1. Lists use `select`/`include` with relation counts, and Insights uses `groupBy`/aggregates.
+
+## 4. Where AI is used and how its output is controlled
+
+| Step | Endpoint | Model / effort |
+| --- | --- | --- |
+| Problem statement from WO + technician notes | `POST /rcas/:id/ai/problem-statement` | Sonnet 5.5, low |
+| Method recommendation (+ 8D escalation note) | `…/ai/method` | Sonnet 5.5, low |
+| Next why / fishbone causes / fault tree events | `…/ai/next-why`, `fishbone-causes`, `fault-tree-events` | Sonnet 5.5, medium |
+| ISO 14224 failure codes | `…/ai/failure-codes` | Sonnet 5.5, low |
+| CAPA with owners and due dates | `…/ai/actions` | Sonnet 5.5, medium |
+| Similar cases | `…/ai/similar-cases` | Postgres FTS, then Sonnet 5.5 |
+| Quality check before approval | `…/ai/quality-check` | **Opus 5.5, high** |
+| Manager summary | `…/ai/summary` | Sonnet 5.5, low |
+
+**Controls:**
+1. **Suggest, never write.** AI endpoints return `{ interactionId, suggestion }` and never change the RCA. The UI shows every suggestion in an editable card. *Accept* saves through the normal validated endpoints; *Discard* drops it.
+2. **Structured output, validated twice.** Each prompt has a zod schema, sent as `output_config.format` through `client.messages.parse()` and validated again with `safeParse` before use. No free text is parsed.
+3. **Closed vocabularies.** Failure codes, action owners and similar-case ids are `enum`s built from the database for that request, so Claude cannot invent a code, a person or a case.
+4. **Audit trail.** `AiInteraction` stores feature, prompt version, model, request, response, tokens (including cache reads), latency and outcome (PENDING, ACCEPTED, REJECTED or FAILED), plus whether the user edited the suggestion first. The workspace shows it per RCA, and Insights shows acceptance rates.
+5. **Prompts in one place.** `server/src/ai/prompts/*.prompt.ts`, each with a version string (`problem-statement@1+kb-1`).
+6. **Prompt caching.** The long fixed block (RCA rules, methods, standards and the full failure-code list) is the first system block with `cache_control`. Feature instructions and the case data come after it, so all features share one cached prefix.
+7. **Failure handling.**
+   - The SDK retries 429/5xx.
+   - Errors become clear HTTP errors: 429 "busy, retry", 503 "unavailable", 422 on refusal, 502 on bad output.
+   - Error text is redacted before logging.
+   - Without an API key, AI buttons are disabled and everything else still works.
+8. **Secrets.** The key is read only through `@nestjs/config` and never reaches the browser.
+
+## 5. Stack and code rules
+
+- **Stack:** Angular 21 (standalone, signals, `linkedSignal` for forms), PrimeNG 21 Aura, Tailwind 4 + tailwindcss-primeui. The backend is NestJS 11 with thin controllers, services and class-validator DTOs.
+- **API client:** generated from the OpenAPI spec with typescript-angular. There are no hand-written API services.
+- **Styling:** no custom CSS and no inline styles; component CSS files stay empty.
+- **Stable APIs only:** experimental Angular `resource`/`rxResource` and beta Claude features are not used.
+
+## 6. What I would improve next
+
+1. **Manual RAG (planned).**
+   - A manager uploads OEM manuals per asset model.
+   - Text is extracted per page, chunked and stored with a `tsvector` (the same search pattern as similar cases, no extra AI provider).
+   - The best excerpts go into the existing prompt builders as extra context, and answers cite manual and page. For WO-1042 it could surface the manufacturer's belt inspection interval from the AHU manual.
+2. **Effectiveness tracking:** automatic recurrence detection (a new WO on the same asset class with the same mechanism) and reminders at the `verifyBy` date.
+3. **Real authentication and roles** in place of the user picker, and a team list per RCA (8D D1).
+4. **Evidence attachments** (photos, BMS exports) on timeline events and causes.
+5. **Prompt evaluation:** use the logged accept/edit/reject data to build an eval set and compare prompt versions before changing them.
+6. **Asynchronous AI calls** (queue + polling) for the slower quality check, and streaming for long outputs.
