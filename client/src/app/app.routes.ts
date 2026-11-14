@@ -9,6 +9,12 @@ export const routes: Routes = [
       import('./features/work-orders/work-order-list.page').then((m) => m.WorkOrderListPage),
   },
   {
+    path: 'assets/:id',
+    title: 'Asset',
+    loadComponent: () =>
+      import('./features/assets/asset-detail.page').then((m) => m.AssetDetailPage),
+  },
+  {
     path: 'rcas',
     title: 'Root cause analyses',
     loadComponent: () => import('./features/rcas/rca-list.page').then((m) => m.RcaListPage),
@@ -29,6 +35,11 @@ export const routes: Routes = [
     path: 'review/:id',
     title: 'Review RCA',
     loadComponent: () => import('./features/review/review.page').then((m) => m.ReviewPage),
+  },
+  {
+    path: 'insights',
+    title: 'Insights',
+    loadComponent: () => import('./features/insights/insights.page').then((m) => m.InsightsPage),
   },
   { path: '**', redirectTo: 'work-orders' },
 ];

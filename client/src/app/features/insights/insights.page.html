@@ -1,0 +1,124 @@
+<div class="mb-4">
+  <h1 class="m-0 text-2xl font-semibold">Insights</h1>
+  <p class="m-0 mt-1 text-muted-color">
+    Learning across all RCAs: recurring root causes, the assets that suffer most and late actions.
+  </p>
+</div>
+
+@if (insights(); as data) {
+  <div class="flex flex-col gap-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (row of data.statusCounts; track row.status) {
+        <p-card>
+          <div class="text-sm text-muted-color">{{ statusLabels[row.status].label }}</div>
+          <div class="text-3xl font-semibold">{{ row.count }}</div>
+        </p-card>
+      }
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-3">
+      <p-card
+        header="Root causes by 6M category"
+        subheader="Which kind of gap keeps causing failures"
+      >
+        <p-chart
+          type="bar"
+          [data]="categoryChart()"
+          [options]="options"
+          height="16rem"
+          ariaLabel="Root causes by 6M category"
+        />
+      </p-card>
+      <p-card header="ISO 14224 failure causes" subheader="Confirmed causes across RCAs">
+        <p-chart
+          type="bar"
+          [data]="causeChart()"
+          [options]="options"
+          height="16rem"
+          ariaLabel="Failure causes"
+        />
+      </p-card>
+      <p-card header="Most downtime by asset" subheader="Top 5 assets, hours">
+        <p-chart
+          type="bar"
+          [data]="assetChart()"
+          [options]="options"
+          height="16rem"
+          ariaLabel="Downtime by asset"
+        />
+      </p-card>
+    </div>
+
+    <p-card
+      header="Overdue actions"
+      [subheader]="data.overdueActions.length + ' actions past their due date'"
+    >
+      <p-table [value]="data.overdueActions" size="small">
+        <ng-template #header>
+          <tr>
+            <th>RCA</th>
+            <th>Asset</th>
+            <th>Action</th>
+            <th>Owner</th>
+            <th>Due</th>
+            <th>Overdue</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-action>
+          <tr>
+            <td>
+              <a [routerLink]="['/rcas', action.rcaId]" class="text-primary no-underline">{{
+                action.rcaNumber
+              }}</a>
+            </td>
+            <td>{{ action.assetTag }}</td>
+            <td>{{ action.description }}</td>
+            <td class="whitespace-nowrap">{{ action.owner.name }}</td>
+            <td class="whitespace-nowrap">{{ action.dueDate | date: 'd MMM y' }}</td>
+            <td>
+              <p-tag [value]="action.daysOverdue + ' days'" severity="danger" icon="pi pi-clock" />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6" class="text-center text-muted-color">No overdue actions.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-card>
+
+    <p-card header="AI assistant usage" subheader="Every suggestion is logged; the user decides">
+      <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div>
+          <div class="text-sm text-muted-color">Suggestions</div>
+          <div class="text-2xl font-semibold">{{ data.aiUsage.suggestions }}</div>
+        </div>
+        <div>
+          <div class="text-sm text-muted-color">Accepted</div>
+          <div class="text-2xl font-semibold">{{ data.aiUsage.accepted }}</div>
+        </div>
+        <div>
+          <div class="text-sm text-muted-color">Accepted after edits</div>
+          <div class="text-2xl font-semibold">{{ data.aiUsage.acceptedWithEdits }}</div>
+        </div>
+        <div>
+          <div class="text-sm text-muted-color">Rejected</div>
+          <div class="text-2xl font-semibold">{{ data.aiUsage.rejected }}</div>
+        </div>
+        <div>
+          <div class="text-sm text-muted-color">Failed calls</div>
+          <div class="text-2xl font-semibold">{{ data.aiUsage.failed }}</div>
+        </div>
+        <div>
+          <div class="text-sm text-muted-color">Tokens in / cached</div>
+          <div class="text-2xl font-semibold">
+            {{ data.aiUsage.inputTokens }} / {{ data.aiUsage.cacheReadTokens }}
+          </div>
+        </div>
+      </div>
+    </p-card>
+  </div>
+} @else {
+  <p-skeleton height="30rem" />
+}
