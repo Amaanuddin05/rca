@@ -5,6 +5,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RcaModule } from './rca/rca.module';
 import { UsersModule } from './users/users.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 
@@ -17,6 +18,7 @@ import { WorkOrdersModule } from './work-orders/work-orders.module';
     CatalogModule,
     AssetsModule,
     WorkOrdersModule,
+    RcaModule,
   ],
 })
 export class AppModule {}

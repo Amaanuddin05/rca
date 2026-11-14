@@ -9,5 +9,8 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setDescription('Work orders, root cause analysis and AI assistance')
     .setVersion('1.0')
     .build();
-  return SwaggerModule.createDocument(app, config);
+  // Short operation ids give readable method names in the generated client.
+  return SwaggerModule.createDocument(app, config, {
+    operationIdFactory: (_controllerKey: string, methodKey: string) => methodKey,
+  });
 }
