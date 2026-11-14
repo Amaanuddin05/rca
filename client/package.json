@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "generate:api": "openapi-generator-cli generate -i ../server/openapi.json -g typescript-angular -o src/app/core/api --additional-properties=ngVersion=21.0.0,fileNaming=kebab-case,providedIn=root,stringEnums=true",
+    "generate:api": "openapi-generator-cli generate -i ../server/openapi.json -g typescript-angular -o src/app/core/api --additional-properties=ngVersion=21.0.0,fileNaming=kebab-case,providedIn=root,stringEnums=true,useSingleRequestParameter=true",
     "format": "prettier --write \"src/**/*.{ts,html,css}\""
   },
   "private": true,

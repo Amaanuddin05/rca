@@ -1,0 +1,156 @@
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="m-0 text-2xl font-semibold">Work orders</h1>
+    <p class="m-0 mt-1 text-muted-color">
+      What failed and how it was fixed. Start a root cause analysis to find out why.
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <p-iconfield>
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        aria-label="Search work orders"
+        placeholder="Search number, title, asset"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </p-iconfield>
+    <p-select
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Any status"
+      ariaLabel="Filter by status"
+      [showClear]="true"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    />
+    <p-select
+      [options]="priorityOptions"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Any priority"
+      ariaLabel="Filter by priority"
+      [showClear]="true"
+      [ngModel]="priorityFilter()"
+      (ngModelChange)="priorityFilter.set($event)"
+    />
+  </div>
+</div>
+
+<p-table
+  [value]="workOrders()"
+  [loading]="loading()"
+  dataKey="id"
+  [rowHover]="true"
+  [paginator]="workOrders().length > 15"
+  [rows]="15"
+>
+  <ng-template #header>
+    <tr>
+      <th class="w-8"></th>
+      <th pSortableColumn="number">Number <p-sortIcon field="number" /></th>
+      <th>Title</th>
+      <th>Asset</th>
+      <th pSortableColumn="priority">Priority <p-sortIcon field="priority" /></th>
+      <th>Status</th>
+      <th pSortableColumn="reportedAt">Reported <p-sortIcon field="reportedAt" /></th>
+      <th>Technician</th>
+      <th>RCA</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-wo let-expanded="expanded">
+    <tr>
+      <td>
+        <p-button
+          type="button"
+          [pRowToggler]="wo"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+          [ariaLabel]="expanded ? 'Hide details' : 'Show details'"
+        />
+      </td>
+      <td class="font-medium whitespace-nowrap">{{ wo.number }}</td>
+      <td>{{ wo.title }}</td>
+      <td class="whitespace-nowrap">
+        <a [routerLink]="['/assets', wo.asset.id]" class="text-primary no-underline">{{
+          wo.asset.tag
+        }}</a>
+        <div class="text-sm text-muted-color">{{ wo.asset.location.building }}</div>
+      </td>
+      <td>
+        <p-tag
+          [value]="lookup(priority, wo.priority).label"
+          [severity]="lookup(priority, wo.priority).severity"
+        />
+      </td>
+      <td>
+        <p-tag
+          [value]="lookup(status, wo.status).label"
+          [severity]="lookup(status, wo.status).severity"
+        />
+      </td>
+      <td class="whitespace-nowrap">{{ wo.reportedAt | date: 'd MMM y, HH:mm' }}</td>
+      <td>{{ wo.technician?.name ?? '–' }}</td>
+      <td class="whitespace-nowrap">
+        @if (wo.rca) {
+          <p-button
+            [label]="wo.rca.number"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            size="small"
+            [text]="true"
+            (onClick)="openOrStartRca(wo)"
+          />
+          <p-tag
+            [value]="lookup(rcaStatus, wo.rca.status).label"
+            [severity]="lookup(rcaStatus, wo.rca.status).severity"
+          />
+        } @else {
+          <p-button
+            label="Start RCA"
+            icon="pi pi-search-plus"
+            size="small"
+            [outlined]="true"
+            [loading]="startingFor() === wo.id"
+            (onClick)="openOrStartRca(wo)"
+          />
+        }
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #expandedrow let-wo>
+    <tr>
+      <td colspan="9">
+        <div class="grid gap-4 p-2 md:grid-cols-2">
+          <div>
+            <div class="mb-1 text-sm font-semibold">Description</div>
+            <p class="m-0">{{ wo.description }}</p>
+            <div class="mt-3 text-sm text-muted-color">
+              {{ wo.asset.name }} · {{ wo.asset.assetClass.name }} · {{ wo.asset.manufacturer }}
+              {{ wo.asset.model }} · {{ wo.asset.location.building }}, {{ wo.asset.location.area }}
+            </div>
+          </div>
+          <div>
+            <div class="mb-1 text-sm font-semibold">Technician notes</div>
+            <p class="m-0">{{ wo.technicianNotes ?? 'No notes yet.' }}</p>
+            <div class="mt-3 text-sm text-muted-color">
+              Started {{ (wo.startedAt | date: 'd MMM, HH:mm') ?? '–' }} · Completed
+              {{ (wo.completedAt | date: 'd MMM, HH:mm') ?? '–' }} · Downtime
+              {{ wo.downtimeMinutes ?? '–' }} min
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="9" class="text-center text-muted-color">No work orders match your filters.</td>
+    </tr>
+  </ng-template>
+</p-table>

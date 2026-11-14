@@ -1,1 +1,46 @@
-<router-outlet />
+<p-toast />
+<p-confirmdialog />
+
+<div class="min-h-screen bg-surface-50 dark:bg-surface-950">
+  <p-menubar [model]="menu" class="rounded-none border-x-0 border-t-0">
+    <ng-template #start>
+      <a routerLink="/" class="mr-6 flex items-center gap-2 font-semibold text-color no-underline">
+        <i class="pi pi-search-plus text-xl text-primary"></i>
+        <span>Root Cause Analysis</span>
+      </a>
+    </ng-template>
+    <ng-template #end>
+      <div class="flex items-center gap-3">
+        @if (aiStatus.status(); as status) {
+          <p-tag
+            [value]="status.enabled ? 'AI assistant on' : 'AI assistant off'"
+            [severity]="status.enabled ? 'success' : 'secondary'"
+            icon="pi pi-sparkles"
+          />
+        }
+        <label for="current-user" class="sr-only">Current user</label>
+        <p-select
+          inputId="current-user"
+          [options]="currentUser.users()"
+          [ngModel]="currentUser.user()?.id"
+          (ngModelChange)="currentUser.select($event)"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Select user"
+          class="w-64"
+        >
+          <ng-template #item let-user>
+            <div class="flex flex-col">
+              <span>{{ user.name }}</span>
+              <small class="text-muted-color">{{ user.jobTitle }}</small>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+    </ng-template>
+  </p-menubar>
+
+  <main class="mx-auto max-w-screen-2xl p-4 md:p-6">
+    <router-outlet />
+  </main>
+</div>
