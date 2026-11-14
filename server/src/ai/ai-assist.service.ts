@@ -1,0 +1,267 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { CatalogService } from '../catalog/catalog.service';
+import { formatRcaNumber } from '../common/rca-number';
+import { FailureCodeType, FaultTreeNodeType } from '../generated/prisma/enums';
+import { PrismaService } from '../prisma/prisma.service';
+import { RcaDetailDto } from '../rca/dto/rca.dto';
+import { RcaService } from '../rca/rca.service';
+import { USER_REF_SELECT } from '../users/users.dto';
+import { AiService } from './ai.service';
+import {
+  ActionsResponseDto,
+  FailureCodesResponseDto,
+  FaultTreeEventsResponseDto,
+  FishboneCausesResponseDto,
+  ManagerSummaryResponseDto,
+  MethodRecommendationResponseDto,
+  NextWhyResponseDto,
+  ProblemStatementResponseDto,
+  QualityCheckResponseDto,
+  SimilarCasesResponseDto,
+} from './dto/ai.dto';
+import { actionsPrompt, buildActionsSchema } from './prompts/actions.prompt';
+import { buildFailureCodesSchema, failureCodesPrompt } from './prompts/failure-codes.prompt';
+import {
+  faultTreeEventsPrompt,
+  faultTreeEventsSchema,
+  fishboneCausesPrompt,
+  fishboneCausesSchema,
+  nextWhyPrompt,
+  nextWhySchema,
+} from './prompts/guided-analysis.prompt';
+import { managerSummaryPrompt, managerSummarySchema } from './prompts/manager-summary.prompt';
+import {
+  methodRecommendationPrompt,
+  methodRecommendationSchema,
+} from './prompts/method-recommendation.prompt';
+import { problemStatementPrompt, problemStatementSchema } from './prompts/problem-statement.prompt';
+import { qualityCheckPrompt, qualityCheckSchema } from './prompts/quality-check.prompt';
+import { buildSimilarCasesSchema, similarCasesPrompt } from './prompts/similar-cases.prompt';
+import { formatFaultTree, formatRcaContext } from './rca-prompt-context';
+import { SimilarCasesService } from './similar-cases.service';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** One method per assistant feature: gather context, call Claude, map the answer. */
+@Injectable()
+export class AiAssistService {
+  constructor(
+    private readonly ai: AiService,
+    private readonly rcaService: RcaService,
+    private readonly catalog: CatalogService,
+    private readonly similarCaseFinder: SimilarCasesService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  async problemStatement(rcaId: string): Promise<ProblemStatementResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const { interactionId, output } = await this.ai.run({
+      prompt: problemStatementPrompt,
+      schema: problemStatementSchema,
+      userMessage: formatRcaContext(rca),
+      rcaId,
+    });
+    return { interactionId, suggestion: output };
+  }
+
+  async methodRecommendation(rcaId: string): Promise<MethodRecommendationResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const recurrences = await this.prisma.workOrder.count({
+      where: { assetId: rca.workOrder.asset.id, id: { not: rca.workOrder.id } },
+    });
+    const { interactionId, output } = await this.ai.run({
+      prompt: methodRecommendationPrompt,
+      schema: methodRecommendationSchema,
+      userMessage: `${formatRcaContext(rca)}\n\n<history>\nOther work orders on this asset: ${recurrences}\n</history>`,
+      rcaId,
+    });
+    return { interactionId, suggestion: output };
+  }
+
+  async nextWhy(rcaId: string): Promise<NextWhyResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const { interactionId, output } = await this.ai.run({
+      prompt: nextWhyPrompt,
+      schema: nextWhySchema,
+      userMessage: formatRcaContext({ ...rca, method: 'FIVE_WHYS' }, { analysis: true }),
+      rcaId,
+    });
+    return { interactionId, suggestion: output };
+  }
+
+  async fishboneCauses(rcaId: string): Promise<FishboneCausesResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const { interactionId, output } = await this.ai.run({
+      prompt: fishboneCausesPrompt,
+      schema: fishboneCausesSchema,
+      userMessage: formatRcaContext({ ...rca, method: 'FISHBONE' }, { analysis: true }),
+      rcaId,
+    });
+    return { interactionId, suggestion: output.causes };
+  }
+
+  async faultTreeEvents(rcaId: string, parentNodeId: string): Promise<FaultTreeEventsResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const target = rca.faultTreeNodes.find((node) => node.id === parentNodeId);
+    if (!target) {
+      throw new NotFoundException('Fault tree event not found in this RCA');
+    }
+    if (target.type === FaultTreeNodeType.BASIC) {
+      throw new BadRequestException('Basic events are not developed further');
+    }
+    const { interactionId, output } = await this.ai.run({
+      prompt: faultTreeEventsPrompt,
+      schema: faultTreeEventsSchema,
+      userMessage: `${formatRcaContext(rca)}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n<target_event>${target.label}</target_event>`,
+      rcaId,
+    });
+    return { interactionId, suggestion: { parentNodeId, ...output } };
+  }
+
+  async failureCodes(rcaId: string): Promise<FailureCodesResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const assetClass = rca.workOrder.asset.assetClass;
+    const codes = await this.catalog.listFailureCodes(assetClass.id);
+    const byType = (type: FailureCodeType) => codes.filter((code) => code.type === type);
+    const schema = buildFailureCodesSchema({
+      modes: nonEmpty(byType(FailureCodeType.MODE).map((code) => code.code)),
+      mechanisms: nonEmpty(byType(FailureCodeType.MECHANISM).map((code) => code.code)),
+      causes: nonEmpty(byType(FailureCodeType.CAUSE).map((code) => code.code)),
+    });
+    const allowed = codes.map((code) => `- ${code.type} ${code.code}: ${code.label}`).join('\n');
+
+    const { interactionId, output } = await this.ai.run({
+      prompt: failureCodesPrompt,
+      schema,
+      userMessage: `${formatRcaContext(rca, { analysis: true, rootCause: true })}\n\n<allowed_codes class="${assetClass.code}">\n${allowed}\n</allowed_codes>`,
+      rcaId,
+    });
+    const find = (type: FailureCodeType, code: string) => {
+      const match = codes.find((candidate) => candidate.type === type && candidate.code === code);
+      if (!match) {
+        throw new BadRequestException(`Unknown ${type} code ${code}`);
+      }
+      return match;
+    };
+    return {
+      interactionId,
+      suggestion: {
+        failureMode: {
+          code: find(FailureCodeType.MODE, output.failureModeCode),
+          reason: output.failureModeReason,
+        },
+        failureMechanism: {
+          code: find(FailureCodeType.MECHANISM, output.failureMechanismCode),
+          reason: output.failureMechanismReason,
+        },
+        failureCause: {
+          code: find(FailureCodeType.CAUSE, output.failureCauseCode),
+          reason: output.failureCauseReason,
+        },
+        confidence: output.confidence,
+      },
+    };
+  }
+
+  async actions(rcaId: string): Promise<ActionsResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const [people, sameClassAssets] = await Promise.all([
+      this.prisma.user.findMany({ select: USER_REF_SELECT, orderBy: { name: 'asc' } }),
+      this.prisma.asset.count({ where: { assetClassId: rca.workOrder.asset.assetClass.id } }),
+    ]);
+    const today = new Date();
+    const { interactionId, output } = await this.ai.run({
+      prompt: actionsPrompt,
+      schema: buildActionsSchema(nonEmpty(people.map((person) => person.id))),
+      userMessage: [
+        formatRcaContext(rca, { analysis: true, rootCause: true, actions: true }),
+        `<site>\nAssets of class ${rca.workOrder.asset.assetClass.name} on site: ${sameClassAssets}\nToday: ${today.toISOString().slice(0, 10)}\n</site>`,
+        `<people>\n${people.map((person) => `- ${person.id}: ${person.name}, ${person.jobTitle}`).join('\n')}\n</people>`,
+      ].join('\n\n'),
+      rcaId,
+    });
+    const peopleById = new Map(people.map((person) => [person.id, person]));
+    return {
+      interactionId,
+      suggestion: output.actions.map(({ ownerUserId, dueInDays, ...action }) => ({
+        ...action,
+        owner: peopleById.get(ownerUserId)!,
+        dueDate: new Date(today.getTime() + Math.max(dueInDays, 0) * DAY_MS),
+      })),
+    };
+  }
+
+  async similarCases(rcaId: string): Promise<SimilarCasesResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const candidates = await this.similarCaseFinder.findCandidates(rca);
+    if (candidates.length === 0) {
+      return { interactionId: null, candidateCount: 0, suggestion: [] };
+    }
+    const candidateText = candidates
+      .map(
+        (candidate) =>
+          `<candidate id="${candidate.id}" number="${formatRcaNumber(candidate.sequence)}" asset="${candidate.assetTag}" class="${candidate.assetClass}" status="${candidate.status}">\nTitle: ${candidate.title}\nProblem: ${candidate.problemStatement ?? '(none)'}\nRoot cause: ${candidate.rootCause ?? '(not confirmed)'}\n</candidate>`,
+      )
+      .join('\n');
+    const { interactionId, output } = await this.ai.run({
+      prompt: similarCasesPrompt,
+      schema: buildSimilarCasesSchema(nonEmpty(candidates.map((candidate) => candidate.id))),
+      userMessage: `${formatRcaContext(rca, { rootCause: true })}\n\n<candidates>\n${candidateText}\n</candidates>`,
+      rcaId,
+    });
+    const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+    return {
+      interactionId,
+      candidateCount: candidates.length,
+      suggestion: output.matches.map(({ rcaId: matchId, ...match }) => {
+        const candidate = byId.get(matchId)!;
+        return {
+          rcaId: matchId,
+          number: formatRcaNumber(candidate.sequence),
+          title: candidate.title,
+          status: candidate.status,
+          assetTag: candidate.assetTag,
+          rootCause: candidate.rootCause,
+          ...match,
+        };
+      }),
+    };
+  }
+
+  async qualityCheck(rcaId: string): Promise<QualityCheckResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const { interactionId, output } = await this.ai.run({
+      prompt: qualityCheckPrompt,
+      schema: qualityCheckSchema,
+      userMessage: fullContext(rca),
+      rcaId,
+    });
+    return {
+      interactionId,
+      suggestion: { ...output, model: this.ai.modelFor(qualityCheckPrompt) },
+    };
+  }
+
+  async managerSummary(rcaId: string): Promise<ManagerSummaryResponseDto> {
+    const rca = await this.rcaService.get(rcaId);
+    const { interactionId, output } = await this.ai.run({
+      prompt: managerSummaryPrompt,
+      schema: managerSummarySchema,
+      userMessage: fullContext(rca),
+      rcaId,
+    });
+    return { interactionId, suggestion: output };
+  }
+}
+
+function fullContext(rca: RcaDetailDto): string {
+  return formatRcaContext(rca, { analysis: true, rootCause: true, actions: true });
+}
+
+/** z.enum needs at least one value; an empty list is a data error. */
+function nonEmpty(values: string[]): [string, ...string[]] {
+  if (values.length === 0) {
+    throw new BadRequestException('No options available for this AI request');
+  }
+  return values as [string, ...string[]];
+}
