@@ -7,3 +7,418 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  TECHNICIAN
+  PLANNER
+  REVIEWER
+  MANAGER
+}
+
+enum WorkOrderStatus {
+  OPEN
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CLOSED
+}
+
+enum WorkOrderPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RcaStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  CLOSED
+}
+
+enum RcaMethod {
+  FIVE_WHYS
+  FISHBONE
+  FAULT_TREE
+}
+
+/// Ishikawa 6M categories. ENVIRONMENT is "Mother Nature".
+enum FishboneCategory {
+  MAN
+  MACHINE
+  METHOD
+  MATERIAL
+  MEASUREMENT
+  ENVIRONMENT
+}
+
+/// ISO 14224 failure data: failure mode, failure mechanism, failure cause.
+enum FailureCodeType {
+  MODE
+  MECHANISM
+  CAUSE
+}
+
+enum FaultTreeNodeType {
+  TOP_EVENT
+  INTERMEDIATE
+  BASIC
+}
+
+enum FaultTreeGate {
+  AND
+  OR
+}
+
+enum ActionType {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum ActionStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum AiFeature {
+  PROBLEM_STATEMENT
+  METHOD_RECOMMENDATION
+  NEXT_WHY
+  FISHBONE_CAUSES
+  FAULT_TREE_EVENTS
+  FAILURE_CODES
+  ACTIONS
+  SIMILAR_CASES
+  QUALITY_CHECK
+  MANAGER_SUMMARY
+}
+
+enum AiOutcome {
+  PENDING
+  ACCEPTED
+  REJECTED
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// People, places and assets
+// ---------------------------------------------------------------------------
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String   @unique
+  role      UserRole
+  jobTitle  String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  assignedWorkOrders WorkOrder[]     @relation("WorkOrderTechnician")
+  ownedRcas          Rca[]           @relation("RcaOwner")
+  ownedActions       CapaAction[]    @relation("ActionOwner")
+  reviews            RcaReview[]
+  aiDecisions        AiInteraction[] @relation("AiDecidedBy")
+}
+
+model Location {
+  id        String   @id @default(uuid()) @db.Uuid
+  site      String
+  building  String
+  area      String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  assets Asset[]
+
+  @@unique([site, building, area])
+}
+
+/// Equipment class in the ISO 14224 sense (e.g. air handling unit, chiller).
+model AssetClass {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  assets       Asset[]
+  failureCodes FailureCode[]
+}
+
+model Asset {
+  id           String    @id @default(uuid()) @db.Uuid
+  tag          String    @unique
+  name         String
+  assetClassId String    @db.Uuid
+  locationId   String    @db.Uuid
+  manufacturer String
+  model        String
+  installedAt  DateTime? @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(6)
+
+  assetClass AssetClass  @relation(fields: [assetClassId], references: [id])
+  location   Location    @relation(fields: [locationId], references: [id])
+  workOrders WorkOrder[]
+
+  @@index([assetClassId])
+  @@index([locationId])
+}
+
+/// Fixed failure code list. A code with no asset classes applies to every class.
+model FailureCode {
+  id          String          @id @default(uuid()) @db.Uuid
+  type        FailureCodeType
+  code        String
+  label       String
+  description String
+  createdAt   DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(6)
+
+  assetClasses    AssetClass[]
+  rcasAsMode      Rca[]        @relation("RcaFailureMode")
+  rcasAsMechanism Rca[]        @relation("RcaFailureMechanism")
+  rcasAsCause     Rca[]        @relation("RcaFailureCause")
+
+  @@unique([type, code])
+}
+
+// ---------------------------------------------------------------------------
+// Work orders
+// ---------------------------------------------------------------------------
+
+model WorkOrder {
+  id              String            @id @default(uuid()) @db.Uuid
+  number          String            @unique
+  title           String
+  description     String
+  assetId         String            @db.Uuid
+  priority        WorkOrderPriority
+  status          WorkOrderStatus
+  technicianId    String?           @db.Uuid
+  technicianNotes String?
+  reportedAt      DateTime          @db.Timestamptz(6)
+  startedAt       DateTime?         @db.Timestamptz(6)
+  completedAt     DateTime?         @db.Timestamptz(6)
+  downtimeMinutes Int?
+  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
+
+  asset      Asset @relation(fields: [assetId], references: [id])
+  technician User? @relation("WorkOrderTechnician", fields: [technicianId], references: [id])
+  rca        Rca?
+
+  @@index([assetId])
+  @@index([status])
+  @@index([reportedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Root cause analysis
+// ---------------------------------------------------------------------------
+
+model Rca {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Human-readable number is derived as RCA-0001 from this sequence.
+  sequence    Int       @unique @default(autoincrement())
+  title       String
+  workOrderId String    @unique @db.Uuid
+  ownerId     String    @db.Uuid
+  method      RcaMethod @default(FIVE_WHYS)
+  status      RcaStatus @default(DRAFT)
+
+  // 1. Problem description
+  problemWhat      String?
+  problemWhere     String?
+  occurredAt       DateTime? @db.Timestamptz(6)
+  impact           String?
+  peopleAffected   Int?
+  downtimeMinutes  Int?
+  problemStatement String?
+
+  // 4. Confirmed root cause and ISO 14224 coding
+  rootCause          String?
+  rootCauseCategory  FishboneCategory?
+  failureModeId      String?           @db.Uuid
+  failureMechanismId String?           @db.Uuid
+  failureCauseId     String?           @db.Uuid
+
+  // 6. Verification of effectiveness
+  verificationCriteria String?
+  verifyBy             DateTime? @db.Timestamptz(6)
+  verifiedAt           DateTime? @db.Timestamptz(6)
+  verificationResult   String?
+
+  managerSummary String?
+  submittedAt    DateTime? @db.Timestamptz(6)
+  approvedAt     DateTime? @db.Timestamptz(6)
+  closedAt       DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
+
+  /// Generated column (see migration) used for similar-case search.
+  searchVector     Unsupported("tsvector")? @default(dbgenerated("(((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(\"rootCause\", ''::text)), 'A'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(\"problemStatement\", ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, ((COALESCE(\"problemWhat\", ''::text) || ' '::text) || COALESCE(impact, ''::text))), 'C'::\"char\"))"))
+  workOrder        WorkOrder                @relation(fields: [workOrderId], references: [id])
+  owner            User                     @relation("RcaOwner", fields: [ownerId], references: [id])
+  failureMode      FailureCode?             @relation("RcaFailureMode", fields: [failureModeId], references: [id])
+  failureMechanism FailureCode?             @relation("RcaFailureMechanism", fields: [failureMechanismId], references: [id])
+  failureCause     FailureCode?             @relation("RcaFailureCause", fields: [failureCauseId], references: [id])
+  timelineEvents   TimelineEvent[]
+  whySteps         WhyStep[]
+  fishboneCauses   FishboneCause[]
+  faultTreeNodes   FaultTreeNode[]
+  actions          CapaAction[]
+  reviews          RcaReview[]
+  aiInteractions   AiInteraction[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@index([searchVector], type: Gin)
+}
+
+model TimelineEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  rcaId       String   @db.Uuid
+  occurredAt  DateTime @db.Timestamptz(6)
+  description String
+  source      String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  rca Rca @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+
+  @@index([rcaId, occurredAt])
+}
+
+model WhyStep {
+  id        String   @id @default(uuid()) @db.Uuid
+  rcaId     String   @db.Uuid
+  position  Int
+  question  String
+  answer    String
+  evidence  String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  rca Rca @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+
+  @@unique([rcaId, position])
+}
+
+model FishboneCause {
+  id          String           @id @default(uuid()) @db.Uuid
+  rcaId       String           @db.Uuid
+  category    FishboneCategory
+  description String
+  evidence    String?
+  isRootCause Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(6)
+
+  rca Rca @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+
+  @@index([rcaId, category])
+}
+
+/// Fault Tree Analysis (IEC 61025) node. The gate combines the node's children.
+model FaultTreeNode {
+  id          String            @id @default(uuid()) @db.Uuid
+  rcaId       String            @db.Uuid
+  parentId    String?           @db.Uuid
+  type        FaultTreeNodeType
+  gate        FaultTreeGate?
+  label       String
+  evidence    String?
+  isRootCause Boolean           @default(false)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  rca      Rca             @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+  parent   FaultTreeNode?  @relation("FaultTreeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children FaultTreeNode[] @relation("FaultTreeHierarchy")
+
+  @@index([rcaId])
+  @@index([parentId])
+}
+
+/// Corrective or preventive action (CAPA).
+model CapaAction {
+  id               String       @id @default(uuid()) @db.Uuid
+  rcaId            String       @db.Uuid
+  type             ActionType
+  description      String
+  successCriterion String?
+  ownerId          String       @db.Uuid
+  dueDate          DateTime     @db.Timestamptz(6)
+  status           ActionStatus @default(OPEN)
+  completedAt      DateTime?    @db.Timestamptz(6)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(6)
+
+  rca   Rca  @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+  owner User @relation("ActionOwner", fields: [ownerId], references: [id])
+
+  @@index([rcaId])
+  @@index([status, dueDate])
+}
+
+model RcaReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  rcaId      String         @db.Uuid
+  reviewerId String         @db.Uuid
+  decision   ReviewDecision
+  comments   String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(6)
+
+  rca      Rca  @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+  reviewer User @relation(fields: [reviewerId], references: [id])
+
+  @@index([rcaId])
+}
+
+// ---------------------------------------------------------------------------
+// AI audit trail
+// ---------------------------------------------------------------------------
+
+/// One Claude request and its response, kept for transparency and prompt tuning.
+model AiInteraction {
+  id                  String    @id @default(uuid()) @db.Uuid
+  rcaId               String?   @db.Uuid
+  feature             AiFeature
+  promptVersion       String
+  model               String
+  request             Json
+  response            Json?
+  errorMessage        String?
+  inputTokens         Int?
+  outputTokens        Int?
+  cacheReadTokens     Int?
+  cacheCreationTokens Int?
+  latencyMs           Int?
+  outcome             AiOutcome @default(PENDING)
+  wasEdited           Boolean?
+  decidedById         String?   @db.Uuid
+  decidedAt           DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  rca       Rca?  @relation(fields: [rcaId], references: [id], onDelete: SetNull)
+  decidedBy User? @relation("AiDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([rcaId, createdAt])
+  @@index([feature, outcome])
+}
