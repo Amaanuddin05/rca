@@ -1,0 +1,105 @@
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="m-0 text-2xl font-semibold">Root cause analyses</h1>
+    <p class="m-0 mt-1 text-muted-color">
+      All RCA cases with their status, method and open actions.
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <p-iconfield>
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        aria-label="Search RCAs"
+        placeholder="Search title, root cause, WO, asset"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+      />
+    </p-iconfield>
+    <p-select
+      [options]="statusOptions"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Any status"
+      ariaLabel="Filter by status"
+      [showClear]="true"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    />
+    <p-select
+      [options]="methodOptions"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Any method"
+      ariaLabel="Filter by method"
+      [showClear]="true"
+      [ngModel]="methodFilter()"
+      (ngModelChange)="methodFilter.set($event)"
+    />
+    <p-select
+      [options]="ownerOptions"
+      optionLabel="label"
+      optionValue="value"
+      ariaLabel="Filter by owner"
+      [ngModel]="onlyMine()"
+      (ngModelChange)="onlyMine.set($event)"
+    />
+  </div>
+</div>
+
+<p-table [value]="rcas()" [loading]="loading()" dataKey="id" [rowHover]="true">
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="number">Number <p-sortIcon field="number" /></th>
+      <th>Title</th>
+      <th>Work order</th>
+      <th>Asset</th>
+      <th>Method</th>
+      <th pSortableColumn="status">Status <p-sortIcon field="status" /></th>
+      <th>Root cause (6M)</th>
+      <th>Owner</th>
+      <th>Open actions</th>
+      <th pSortableColumn="updatedAt">Updated <p-sortIcon field="updatedAt" /></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-rca>
+    <tr>
+      <td class="whitespace-nowrap">
+        <a [routerLink]="['/rcas', rca.id]" class="font-medium text-primary no-underline">{{
+          rca.number
+        }}</a>
+      </td>
+      <td>{{ rca.title }}</td>
+      <td class="whitespace-nowrap">{{ rca.workOrderNumber }}</td>
+      <td class="whitespace-nowrap">{{ rca.assetTag }}</td>
+      <td class="whitespace-nowrap">{{ lookup(methodLabels, rca.method) }}</td>
+      <td>
+        <p-tag
+          [value]="lookup(statusLabels, rca.status).label"
+          [severity]="lookup(statusLabels, rca.status).severity"
+        />
+      </td>
+      <td>
+        {{ rca.rootCauseCategory ? lookup(categoryLabels, rca.rootCauseCategory).label : '–' }}
+      </td>
+      <td class="whitespace-nowrap">{{ rca.owner.name }}</td>
+      <td>
+        <span class="flex items-center gap-2">
+          {{ rca.openActionCount }}
+          @if (rca.overdueActionCount > 0) {
+            <p-badge [value]="rca.overdueActionCount + ' overdue'" severity="danger" />
+          }
+        </span>
+      </td>
+      <td class="whitespace-nowrap">{{ rca.updatedAt | date: 'd MMM y' }}</td>
+    </tr>
+  </ng-template>
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="10" class="text-center text-muted-color">
+        No RCAs found. Start one from the work order list.
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

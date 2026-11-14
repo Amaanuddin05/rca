@@ -8,5 +8,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/work-orders/work-order-list.page').then((m) => m.WorkOrderListPage),
   },
+  {
+    path: 'rcas',
+    title: 'Root cause analyses',
+    loadComponent: () => import('./features/rcas/rca-list.page').then((m) => m.RcaListPage),
+  },
   { path: '**', redirectTo: 'work-orders' },
 ];
