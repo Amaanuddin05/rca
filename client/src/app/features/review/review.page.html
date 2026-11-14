@@ -1,0 +1,320 @@
+@if (rca(); as rca) {
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-sm text-muted-color">
+          <a routerLink="/review" class="text-primary no-underline">Review queue</a>
+          <i class="pi pi-angle-right"></i>
+          <span>{{ rca.number }}</span>
+        </div>
+        <h1 class="m-0 text-2xl font-semibold">{{ rca.title }}</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-2">
+          <p-tag
+            [value]="statusLabels[rca.status].label"
+            [severity]="statusLabels[rca.status].severity"
+          />
+          <p-tag [value]="methodLabels[rca.method]" severity="secondary" />
+          <span class="text-sm text-muted-color">
+            Owner {{ rca.owner.name }} · {{ rca.workOrder.number }} · {{ rca.workOrder.asset.tag }}
+            @if (rca.submittedAt) {
+              · submitted {{ rca.submittedAt | date: 'd MMM y' }}
+            }
+          </span>
+        </div>
+      </div>
+      <p-button
+        label="Open workspace"
+        icon="pi pi-external-link"
+        severity="secondary"
+        [outlined]="true"
+        [routerLink]="['/rcas', rca.id]"
+      />
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-[1fr_26rem]">
+      <div class="flex flex-col gap-4">
+        <p-card header="1. Problem">
+          <p class="m-0 font-medium">{{ rca.problemStatement ?? 'No problem statement.' }}</p>
+          <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt class="text-muted-color">What</dt>
+            <dd class="m-0">{{ rca.problemWhat ?? '–' }}</dd>
+            <dt class="text-muted-color">Where</dt>
+            <dd class="m-0">{{ rca.problemWhere ?? '–' }}</dd>
+            <dt class="text-muted-color">When</dt>
+            <dd class="m-0">{{ (rca.occurredAt | date: 'd MMM y, HH:mm') ?? '–' }}</dd>
+            <dt class="text-muted-color">Impact</dt>
+            <dd class="m-0">{{ rca.impact ?? '–' }}</dd>
+          </dl>
+          @if (rca.timelineEvents.length) {
+            <div class="mt-3 text-sm font-semibold">Timeline</div>
+            <ul class="m-0 pl-4 text-sm">
+              @for (event of rca.timelineEvents; track event.id) {
+                <li>
+                  {{ event.occurredAt | date: 'd MMM, HH:mm' }} – {{ event.description }}
+                  @if (event.source) {
+                    <span class="text-muted-color"> ({{ event.source }})</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </p-card>
+
+        <p-card [header]="'2. Analysis – ' + methodLabels[rca.method]">
+          @switch (rca.method) {
+            @case ('FIVE_WHYS') {
+              <ol class="m-0 flex flex-col gap-2 pl-4">
+                @for (step of rca.whySteps; track step.id) {
+                  <li>
+                    <div class="font-medium">{{ step.question }}</div>
+                    <div>{{ step.answer }}</div>
+                    @if (step.evidence) {
+                      <small class="text-muted-color">Evidence: {{ step.evidence }}</small>
+                    }
+                  </li>
+                }
+              </ol>
+            }
+            @case ('FISHBONE') {
+              <ul class="m-0 flex flex-col gap-1 pl-4">
+                @for (cause of rca.fishboneCauses; track cause.id) {
+                  <li>
+                    <span class="font-medium">{{ categoryLabels[cause.category].label }}:</span>
+                    {{ cause.description }}
+                    @if (cause.isRootCause) {
+                      <p-tag value="Root cause" severity="success" class="ml-1" />
+                    }
+                    @if (cause.evidence) {
+                      <div class="text-sm text-muted-color">Evidence: {{ cause.evidence }}</div>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @case ('FAULT_TREE') {
+              <div class="flex flex-col gap-1">
+                @for (line of faultTreeText(); track line.node.id) {
+                  <div [class]="indentFor(line.depth)">
+                    <span class="text-sm text-muted-color"
+                      >{{ line.node.type }}
+                      @if (line.node.gate) {
+                        · {{ line.node.gate }}
+                      }
+                    </span>
+                    {{ line.node.label }}
+                    @if (line.node.isRootCause) {
+                      <p-tag value="Root cause" severity="success" class="ml-1" />
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </p-card>
+
+        <p-card header="3. Root cause">
+          <p class="m-0 font-medium">{{ rca.rootCause ?? 'No root cause stated.' }}</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @if (rca.rootCauseCategory) {
+              <p-tag [value]="'6M: ' + categoryLabels[rca.rootCauseCategory].label" />
+            }
+            @if (rca.failureMode) {
+              <p-tag
+                [value]="'Mode ' + rca.failureMode.code + ' ' + rca.failureMode.label"
+                severity="secondary"
+              />
+            }
+            @if (rca.failureMechanism) {
+              <p-tag
+                [value]="
+                  'Mechanism ' + rca.failureMechanism.code + ' ' + rca.failureMechanism.label
+                "
+                severity="secondary"
+              />
+            }
+            @if (rca.failureCause) {
+              <p-tag
+                [value]="'Cause ' + rca.failureCause.code + ' ' + rca.failureCause.label"
+                severity="secondary"
+              />
+            }
+          </div>
+        </p-card>
+
+        <p-card header="4. Actions and verification">
+          <p-table [value]="rca.actions" size="small">
+            <ng-template #header>
+              <tr>
+                <th>Type</th>
+                <th>Action</th>
+                <th>Owner</th>
+                <th>Due</th>
+                <th>Status</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-action>
+              <tr>
+                <td>
+                  <p-tag
+                    [value]="lookup(actionTypes, action.type).label"
+                    [severity]="lookup(actionTypes, action.type).severity"
+                  />
+                </td>
+                <td>
+                  {{ action.description }}
+                  @if (action.successCriterion) {
+                    <div class="text-sm text-muted-color">{{ action.successCriterion }}</div>
+                  }
+                </td>
+                <td>{{ action.owner.name }}</td>
+                <td class="whitespace-nowrap">{{ action.dueDate | date: 'd MMM y' }}</td>
+                <td>
+                  <p-tag
+                    [value]="lookup(actionStatuses, action.status).label"
+                    [severity]="lookup(actionStatuses, action.status).severity"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+          <p class="mb-0 mt-3">
+            <span class="font-semibold">Verification:</span> {{ rca.verificationCriteria ?? '–' }}
+            @if (rca.verifyBy) {
+              (by {{ rca.verifyBy | date: 'd MMM y' }})
+            }
+          </p>
+        </p-card>
+
+        @if (rca.reviews.length) {
+          <p-card header="Review history">
+            @for (review of rca.reviews; track review.id) {
+              <div class="mb-2">
+                <p-tag
+                  [value]="review.decision === 'APPROVED' ? 'Approved' : 'Changes requested'"
+                  [severity]="review.decision === 'APPROVED' ? 'success' : 'warn'"
+                />
+                <span class="ml-2 text-sm text-muted-color"
+                  >{{ review.reviewer.name }}, {{ review.createdAt | date: 'd MMM y' }}</span
+                >
+                @if (review.comments) {
+                  <p class="m-0 mt-1">{{ review.comments }}</p>
+                }
+              </div>
+            }
+          </p-card>
+        }
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <p-card>
+          <ng-template #title>
+            <div class="flex items-center justify-between gap-2">
+              <span>AI quality check</span>
+              <app-ai-button label="Run check" [loading]="checking()" (ask)="runQualityCheck()" />
+            </div>
+          </ng-template>
+          <ng-template #subtitle
+            >Independent check against the RCA rules and ISO 9001 10.2 on the reasoning
+            model.</ng-template
+          >
+          @if (checking()) {
+            <p-progressbar mode="indeterminate" class="h-1" />
+          }
+          @if (quality(); as quality) {
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl font-semibold">{{ quality.result.score }}</span>
+                <p-tag
+                  [value]="
+                    quality.result.verdict === 'READY_FOR_APPROVAL'
+                      ? 'Ready for approval'
+                      : 'Needs work'
+                  "
+                  [severity]="quality.result.verdict === 'READY_FOR_APPROVAL' ? 'success' : 'warn'"
+                />
+                <small class="ml-auto font-mono text-muted-color">{{ quality.result.model }}</small>
+              </div>
+              <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                @for (check of quality.result.checks; track check.criterion) {
+                  <li class="flex gap-2">
+                    <p-tag
+                      [icon]="results[check.result].icon"
+                      [severity]="results[check.result].severity"
+                      [value]="check.result"
+                    />
+                    <div>
+                      <div class="text-sm font-medium">{{ criteria[check.criterion] }}</div>
+                      <div class="text-sm text-muted-color">{{ check.comment }}</div>
+                    </div>
+                  </li>
+                }
+              </ul>
+              @if (quality.result.suggestions.length) {
+                <div>
+                  <div class="text-sm font-semibold">Suggestions</div>
+                  <ul class="m-0 pl-4 text-sm">
+                    @for (suggestion of quality.result.suggestions; track suggestion) {
+                      <li>{{ suggestion }}</li>
+                    }
+                  </ul>
+                  <p-button
+                    label="Copy into my comments"
+                    icon="pi pi-copy"
+                    size="small"
+                    [text]="true"
+                    (onClick)="useSuggestions()"
+                  />
+                </div>
+              }
+              <small class="text-muted-color"
+                >The check is advice. The reviewer makes the decision.</small
+              >
+            </div>
+          }
+        </p-card>
+
+        <p-card header="Decision">
+          <div class="flex flex-col gap-3">
+            @if (decisionHint()) {
+              <p-message severity="secondary" icon="pi pi-info-circle">{{
+                decisionHint()
+              }}</p-message>
+            }
+            <label for="review-comments" class="text-sm font-medium"
+              >Comments (required when sending back)</label
+            >
+            <textarea
+              pTextarea
+              id="review-comments"
+              rows="5"
+              [ngModel]="comments()"
+              (ngModelChange)="comments.set($event)"
+              [disabled]="!canDecide()"
+            ></textarea>
+            <div class="flex flex-wrap justify-end gap-2">
+              <p-button
+                label="Send back"
+                icon="pi pi-replay"
+                severity="warn"
+                [outlined]="true"
+                [disabled]="!canDecide() || !comments().trim()"
+                [loading]="deciding()"
+                (onClick)="decide(false)"
+              />
+              <p-button
+                label="Approve"
+                icon="pi pi-check"
+                severity="success"
+                [disabled]="!canDecide()"
+                [loading]="deciding()"
+                (onClick)="decide(true)"
+              />
+            </div>
+          </div>
+        </p-card>
+      </aside>
+    </div>
+  </div>
+} @else {
+  <p-skeleton height="30rem" />
+}

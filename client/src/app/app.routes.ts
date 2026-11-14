@@ -19,5 +19,16 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/rcas/workspace/rca-workspace.page').then((m) => m.RcaWorkspacePage),
   },
+  {
+    path: 'review',
+    title: 'Review queue',
+    loadComponent: () =>
+      import('./features/review/review-queue.page').then((m) => m.ReviewQueuePage),
+  },
+  {
+    path: 'review/:id',
+    title: 'Review RCA',
+    loadComponent: () => import('./features/review/review.page').then((m) => m.ReviewPage),
+  },
   { path: '**', redirectTo: 'work-orders' },
 ];
