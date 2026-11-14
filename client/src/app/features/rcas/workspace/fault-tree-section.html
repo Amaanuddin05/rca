@@ -1,0 +1,181 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="m-0 text-sm text-muted-color">
+      Start from the top event and break it down. An OR gate means any one event below is enough; an
+      AND gate means all of them must happen together. Basic events are not broken down further.
+    </p>
+    @if (store.editable() && !hasTopEvent()) {
+      <p-button label="Add top event" icon="pi pi-plus" (onClick)="openTopEvent()" />
+    }
+  </div>
+
+  @if (suggestion(); as draft) {
+    <app-ai-suggestion-card
+      [heading]="'Events below: ' + parentLabel(draft.edit.parentNodeId)"
+      acceptLabel="Add selected events"
+      (accept)="accept(draft)"
+      (discard)="discard(draft)"
+    >
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <span class="text-sm font-medium">Gate</span>
+          <p-selectbutton
+            [options]="gateOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="draft.edit.gate"
+            ariaLabel="Gate"
+          />
+          <small class="text-muted-color">{{ draft.original.gateReason }}</small>
+        </div>
+        @for (event of draft.edit.events; track $index; let i = $index) {
+          <div class="flex items-start gap-3">
+            <p-checkbox [binary]="true" [(ngModel)]="event.selected" ariaLabel="Add this event" />
+            <div class="flex flex-1 flex-col gap-1">
+              <input pInputText [(ngModel)]="event.label" aria-label="Event" />
+              <div class="flex flex-wrap items-center gap-2">
+                <p-selectbutton
+                  [options]="childTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [(ngModel)]="event.type"
+                  ariaLabel="Event type"
+                />
+                <small class="text-muted-color"
+                  >Evidence to check: {{ event.evidenceToCheck }}</small
+                >
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </app-ai-suggestion-card>
+  }
+
+  @if (tree().length > 0) {
+    <div class="overflow-x-auto">
+      <p-organizationchart [value]="tree()">
+        <ng-template let-treeNode pTemplate="default">
+          @let node = eventOf(treeNode);
+          <div class="flex max-w-64 flex-col items-center gap-2 text-center">
+            <div class="flex flex-wrap justify-center gap-1">
+              <p-tag
+                [value]="typeLabels[node.type]"
+                [severity]="node.type === 'BASIC' ? 'secondary' : 'info'"
+              />
+              @if (node.gate) {
+                <p-tag [value]="node.gate" severity="warn" icon="pi pi-share-alt" />
+              }
+              @if (node.isRootCause) {
+                <p-tag value="Root cause" severity="success" icon="pi pi-flag" />
+              }
+            </div>
+            <div class="font-medium">{{ node.label }}</div>
+            @if (node.evidence) {
+              <small class="text-muted-color">{{ node.evidence }}</small>
+            }
+            @if (store.editable()) {
+              <div class="flex gap-1">
+                @if (node.type !== 'BASIC') {
+                  <p-button
+                    icon="pi pi-plus"
+                    size="small"
+                    [text]="true"
+                    [rounded]="true"
+                    ariaLabel="Add event below"
+                    (onClick)="openChild(node)"
+                  />
+                  <app-ai-button
+                    label="Develop"
+                    [loading]="askingFor() === node.id"
+                    (ask)="askAi(node)"
+                  />
+                }
+                <p-button
+                  icon="pi pi-pencil"
+                  size="small"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Edit event"
+                  (onClick)="openEdit(node)"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  size="small"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Delete event"
+                  (onClick)="remove(node)"
+                />
+              </div>
+            }
+          </div>
+        </ng-template>
+      </p-organizationchart>
+    </div>
+  } @else {
+    <p class="m-0 text-muted-color">No fault tree yet.</p>
+  }
+</div>
+
+@if (form(); as f) {
+  <p-dialog
+    [header]="f.id ? 'Edit event' : f.parentId ? 'Add event' : 'Add top event'"
+    [visible]="true"
+    (visibleChange)="!$event && form.set(null)"
+    [modal]="true"
+    class="w-full max-w-lg"
+  >
+    <div class="flex flex-col gap-3">
+      @if (f.type !== 'TOP_EVENT') {
+        <div class="flex flex-col gap-1">
+          <span class="text-sm font-medium">Event type</span>
+          <p-selectbutton
+            [options]="childTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="f.type"
+            ariaLabel="Event type"
+          />
+        </div>
+      }
+      @if (f.type !== 'BASIC') {
+        <div class="flex flex-col gap-1">
+          <span class="text-sm font-medium">Gate for the events below</span>
+          <p-selectbutton
+            [options]="gateOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="f.gate"
+            ariaLabel="Gate"
+          />
+        </div>
+      }
+      <div class="flex flex-col gap-1">
+        <label for="node-label" class="text-sm font-medium">Event</label>
+        <input pInputText id="node-label" [(ngModel)]="f.label" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="node-evidence" class="text-sm font-medium">Evidence</label>
+        <textarea pTextarea id="node-evidence" rows="2" [(ngModel)]="f.evidence"></textarea>
+      </div>
+      @if (f.type !== 'TOP_EVENT') {
+        <div class="flex items-center gap-2">
+          <p-checkbox inputId="node-root" [binary]="true" [(ngModel)]="f.isRootCause" />
+          <label for="node-root" class="text-sm">Confirmed root cause</label>
+        </div>
+      }
+    </div>
+    <ng-template #footer>
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="form.set(null)" />
+      <p-button
+        label="Save"
+        icon="pi pi-save"
+        [disabled]="!f.label.trim()"
+        [loading]="store.saving()"
+        (onClick)="saveForm(f)"
+      />
+    </ng-template>
+  </p-dialog>
+}

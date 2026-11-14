@@ -73,9 +73,10 @@
         <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)" [scrollable]="true">
           <p-tablist>
             <p-tab value="problem"><i class="pi pi-exclamation-circle"></i> 1. Problem</p-tab>
-            <p-tab value="root-cause"><i class="pi pi-flag"></i> 2. Root cause</p-tab>
-            <p-tab value="actions"><i class="pi pi-list-check"></i> 3. Actions</p-tab>
-            <p-tab value="verification"><i class="pi pi-verified"></i> 4. Verification</p-tab>
+            <p-tab value="analysis"><i class="pi pi-sitemap"></i> 2. Analysis</p-tab>
+            <p-tab value="root-cause"><i class="pi pi-flag"></i> 3. Root cause</p-tab>
+            <p-tab value="actions"><i class="pi pi-list-check"></i> 4. Actions</p-tab>
+            <p-tab value="verification"><i class="pi pi-verified"></i> 5. Verification</p-tab>
             <p-tab value="ai-log"><i class="pi pi-history"></i> AI log</p-tab>
           </p-tablist>
           <p-tabpanels>
@@ -85,6 +86,7 @@
                 <app-timeline-section />
               </div>
             </p-tabpanel>
+            <p-tabpanel value="analysis"><app-analysis-section /></p-tabpanel>
             <p-tabpanel value="root-cause"><app-root-cause-section /></p-tabpanel>
             <p-tabpanel value="actions"><app-actions-section /></p-tabpanel>
             <p-tabpanel value="verification"><app-verification-section /></p-tabpanel>

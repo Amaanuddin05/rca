@@ -1,0 +1,126 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="m-0 text-sm text-muted-color">
+      Each answer becomes the next question. Stop at a process, design or organisational gap you can
+      fix, never at a person. Back every answer with evidence.
+    </p>
+    @if (store.editable()) {
+      <app-ai-button label="Suggest next why" [loading]="asking()" (ask)="askAi()" />
+    }
+  </div>
+
+  @for (step of steps(); track $index; let i = $index) {
+    <div class="flex gap-3 rounded-border border border-surface p-3">
+      <div class="flex flex-col items-center">
+        <p-tag [value]="'Why ' + (i + 1)" [rounded]="true" />
+      </div>
+      <div class="grid flex-1 gap-2 md:grid-cols-2">
+        <div class="flex flex-col gap-1 md:col-span-2">
+          <label [for]="'why-q-' + i" class="text-sm font-medium">Question</label>
+          <input
+            pInputText
+            [id]="'why-q-' + i"
+            [(ngModel)]="step.question"
+            (ngModelChange)="dirty.set(true)"
+            [disabled]="!store.editable()"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label [for]="'why-a-' + i" class="text-sm font-medium">Answer</label>
+          <textarea
+            pTextarea
+            [id]="'why-a-' + i"
+            rows="2"
+            [(ngModel)]="step.answer"
+            (ngModelChange)="dirty.set(true)"
+            [disabled]="!store.editable()"
+          ></textarea>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label [for]="'why-e-' + i" class="text-sm font-medium">Evidence</label>
+          <textarea
+            pTextarea
+            [id]="'why-e-' + i"
+            rows="2"
+            [(ngModel)]="step.evidence"
+            (ngModelChange)="dirty.set(true)"
+            [disabled]="!store.editable()"
+          ></textarea>
+        </div>
+      </div>
+      @if (store.editable()) {
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [text]="true"
+          [rounded]="true"
+          ariaLabel="Remove step"
+          (onClick)="removeStep(i)"
+        />
+      }
+    </div>
+  } @empty {
+    <p class="m-0 text-muted-color">No whys yet. Start with why the asset failed.</p>
+  }
+
+  @if (suggestion(); as draft) {
+    <app-ai-suggestion-card
+      heading="Next why"
+      acceptLabel="Add to chain"
+      (accept)="accept(draft)"
+      (discard)="discard(draft)"
+    >
+      <div class="grid gap-3 md:grid-cols-2">
+        <div class="flex flex-col gap-1 md:col-span-2">
+          <label for="ai-why-q" class="text-sm font-medium">Question</label>
+          <input pInputText id="ai-why-q" [(ngModel)]="draft.edit.question" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-why-a" class="text-sm font-medium"
+            >Likely answer (hypothesis – confirm it)</label
+          >
+          <textarea
+            pTextarea
+            id="ai-why-a"
+            rows="3"
+            [(ngModel)]="draft.edit.answerHypothesis"
+          ></textarea>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="ai-why-e" class="text-sm font-medium">Evidence to check</label>
+          <textarea
+            pTextarea
+            id="ai-why-e"
+            rows="3"
+            [(ngModel)]="draft.edit.evidenceToCheck"
+          ></textarea>
+        </div>
+      </div>
+      <p class="mb-0 text-sm text-muted-color">{{ draft.original.reasoning }}</p>
+      @if (draft.original.reachesRootCause) {
+        <p-message severity="success" class="mt-2" icon="pi pi-flag">
+          The assistant thinks this reaches a fixable root cause. Confirm it with evidence.
+        </p-message>
+      }
+    </app-ai-suggestion-card>
+  }
+
+  @if (store.editable()) {
+    <div class="flex justify-between gap-2">
+      <p-button
+        label="Add why"
+        icon="pi pi-plus"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="addStep()"
+      />
+      <p-button
+        label="Save chain"
+        icon="pi pi-save"
+        [disabled]="!dirty()"
+        [loading]="store.saving()"
+        (onClick)="save()"
+      />
+    </div>
+  }
+</div>

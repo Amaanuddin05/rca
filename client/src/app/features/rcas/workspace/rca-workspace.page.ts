@@ -11,6 +11,7 @@ import { CurrentUserStore } from '../../../core/current-user.store';
 import { PRIORITY, RCA_METHOD, RCA_STATUS } from '../../../shared/labels';
 import { ActionsSection } from './actions-section';
 import { AiLogSection } from './ai-log-section';
+import { AnalysisSection } from './analysis-section';
 import { ProblemSection } from './problem-section';
 import { RcaWorkspaceStore } from './rca-workspace.store';
 import { RootCauseSection } from './root-cause-section';
@@ -34,6 +35,7 @@ import { VerificationSection } from './verification-section';
     TabPanel,
     ProblemSection,
     TimelineSection,
+    AnalysisSection,
     RootCauseSection,
     ActionsSection,
     VerificationSection,

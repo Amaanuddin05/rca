@@ -1,0 +1,117 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="m-0 text-sm text-muted-color">
+      Collect possible causes in the 6M categories, check each against evidence, then mark the
+      confirmed root cause.
+    </p>
+    @if (store.editable()) {
+      <app-ai-button label="Suggest causes" [loading]="asking()" (ask)="askAi()" />
+    }
+  </div>
+
+  @if (suggestion(); as draft) {
+    <app-ai-suggestion-card
+      heading="Possible causes"
+      acceptLabel="Add selected causes"
+      (accept)="accept(draft)"
+      (discard)="discard(draft)"
+    >
+      <div class="flex flex-col gap-3">
+        @for (cause of draft.edit; track $index; let i = $index) {
+          <div class="flex items-start gap-3">
+            <p-checkbox
+              [inputId]="'ai-cause-' + i"
+              [binary]="true"
+              [(ngModel)]="cause.selected"
+              ariaLabel="Add this cause"
+            />
+            <div class="flex flex-1 flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p-tag [value]="categories[cause.category].label" severity="secondary" />
+                <p-tag
+                  [value]="'Likelihood ' + cause.likelihood.toLowerCase()"
+                  [severity]="levels[cause.likelihood]"
+                />
+              </div>
+              <textarea
+                pTextarea
+                rows="2"
+                [(ngModel)]="cause.description"
+                aria-label="Cause description"
+              ></textarea>
+              <small class="text-muted-color">Evidence to check: {{ cause.evidenceToCheck }}</small>
+            </div>
+          </div>
+        } @empty {
+          <p class="m-0">No new causes suggested.</p>
+        }
+      </div>
+    </app-ai-suggestion-card>
+  }
+
+  <div class="grid gap-3 md:grid-cols-3">
+    @for (category of topRow; track category) {
+      <app-fishbone-category-card
+        [category]="category"
+        [causes]="causesByCategory()[category]"
+        [editable]="store.editable()"
+        (add)="openAdd(category)"
+        (remove)="remove($event)"
+        (toggleRootCause)="toggleRootCause($event.cause, $event.isRootCause)"
+      />
+    }
+  </div>
+  <div class="flex items-center gap-3 rounded-border bg-primary p-4 text-primary-contrast">
+    <i class="pi pi-arrow-right text-xl"></i>
+    <div>
+      <div class="text-sm font-semibold uppercase">Effect</div>
+      <div>{{ store.rca()?.problemStatement || store.rca()?.title }}</div>
+    </div>
+  </div>
+  <div class="grid gap-3 md:grid-cols-3">
+    @for (category of bottomRow; track category) {
+      <app-fishbone-category-card
+        [category]="category"
+        [causes]="causesByCategory()[category]"
+        [editable]="store.editable()"
+        (add)="openAdd(category)"
+        (remove)="remove($event)"
+        (toggleRootCause)="toggleRootCause($event.cause, $event.isRootCause)"
+      />
+    }
+  </div>
+</div>
+
+<p-dialog
+  [header]="'Add cause – ' + (dialogCategory() ? categories[dialogCategory()!].label : '')"
+  [visible]="dialogCategory() !== null"
+  (visibleChange)="!$event && dialogCategory.set(null)"
+  [modal]="true"
+  class="w-full max-w-lg"
+>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-1">
+      <label for="cause-description" class="text-sm font-medium">Possible cause</label>
+      <textarea pTextarea id="cause-description" rows="3" [(ngModel)]="newDescription"></textarea>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="cause-evidence" class="text-sm font-medium">Evidence</label>
+      <textarea pTextarea id="cause-evidence" rows="2" [(ngModel)]="newEvidence"></textarea>
+    </div>
+  </div>
+  <ng-template #footer>
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [text]="true"
+      (onClick)="dialogCategory.set(null)"
+    />
+    <p-button
+      label="Add cause"
+      icon="pi pi-plus"
+      [disabled]="!newDescription.trim()"
+      [loading]="store.saving()"
+      (onClick)="add()"
+    />
+  </ng-template>
+</p-dialog>
