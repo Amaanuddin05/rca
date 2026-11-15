@@ -5,6 +5,7 @@ import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
 import { OrganizationChart } from 'primeng/organizationchart';
 import { SelectButton } from 'primeng/selectbutton';
 import { Tag } from 'primeng/tag';
@@ -52,6 +53,7 @@ type SelectableEvents = Omit<FaultTreeEventsSuggestionDto, 'events'> & {
     Checkbox,
     Dialog,
     InputText,
+    Message,
     SelectButton,
     Tag,
     Textarea,
@@ -170,6 +172,16 @@ export class FaultTreeSection {
       });
   }
 
+  /** Number of events already directly below an event. */
+  protected childCount(nodeId: string): number {
+    return (this.store.rca()?.faultTreeNodes ?? []).filter((node) => node.parentId === nodeId)
+      .length;
+  }
+
+  protected currentGate(nodeId: string): FaultTreeGate | null {
+    return this.store.rca()?.faultTreeNodes.find((node) => node.id === nodeId)?.gate ?? null;
+  }
+
   protected parentLabel(parentId: string): string {
     return this.store.rca()?.faultTreeNodes.find((node) => node.id === parentId)?.label ?? '';
   }
@@ -178,12 +190,19 @@ export class FaultTreeSection {
   protected accept(draft: AiDraft<SelectableEvents>): void {
     const id = this.store.requireId();
     const { parentNodeId, gate, events } = draft.edit;
+    // An event that already has events below it keeps its gate: changing it would
+    // silently change the meaning of the existing branch.
+    const keepGate = this.childCount(parentNodeId) > 0;
     const requests: Observable<RcaDetailDto>[] = [
-      this.analysisApi.updateFaultTreeNode({
-        id,
-        nodeId: parentNodeId,
-        updateFaultTreeNodeDto: { gate },
-      }),
+      ...(keepGate
+        ? []
+        : [
+            this.analysisApi.updateFaultTreeNode({
+              id,
+              nodeId: parentNodeId,
+              updateFaultTreeNodeDto: { gate },
+            }),
+          ]),
       ...events
         .filter((event) => event.selected && event.label.trim())
         .map((event) =>

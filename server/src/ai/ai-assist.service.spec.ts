@@ -1,0 +1,32 @@
+import { describeTargetEvent } from './ai-assist.service';
+import { RcaDetailDto } from '../rca/dto/rca.dto';
+
+describe('describeTargetEvent', () => {
+  const node = (id: string, parentId: string | null, gate: 'AND' | 'OR' | null) =>
+    ({
+      id,
+      parentId,
+      gate,
+      type: 'INTERMEDIATE',
+      label: id,
+      evidence: null,
+      isRootCause: false,
+    }) as RcaDetailDto['faultTreeNodes'][number];
+
+  it('tells Claude the existing gate when the event already has children', () => {
+    const target = node('battery', 'top', 'AND');
+    const rca = {
+      faultTreeNodes: [target, node('charger', 'battery', null), node('alarm', 'battery', null)],
+    } as RcaDetailDto;
+    expect(describeTargetEvent(rca, target)).toBe(
+      '<target_event existing_children="2" existing_gate="AND">battery</target_event>',
+    );
+  });
+
+  it('leaves the gate open for an event without children', () => {
+    const target = node('battery', 'top', 'OR');
+    expect(describeTargetEvent({ faultTreeNodes: [target] } as RcaDetailDto, target)).toBe(
+      '<target_event existing_children="0">battery</target_event>',
+    );
+  });
+});

@@ -58,13 +58,14 @@ export type FishboneCausesOutput = z.infer<typeof fishboneCausesSchema>;
 
 export const faultTreeEventsPrompt: PromptDefinition = {
   feature: AiFeature.FAULT_TREE_EVENTS,
-  version: 'fault-tree-events@1',
+  version: 'fault-tree-events@2',
   modelTier: 'default',
   effort: 'medium',
   maxTokens: 5000,
   instructions: `Task: develop one event of the fault tree. The event to develop is given in <target_event>.
 - Propose the lower-level events that can cause the target event, between two and four of them, and skip events that already exist under it.
-- gate: AND if all proposed events must occur together to cause the target event, OR if any one is enough.
+- gate: AND if all events below the target must occur together to cause it, OR if any one is enough.
+- If <target_event> already has child events, the new events join them under the existing gate: return that same gate and propose only events that fit it. If you think the existing gate is wrong, say so in gateReason instead of changing it.
 - gateReason: one sentence explaining the gate.
 - For each event: type INTERMEDIATE if it should be developed further, BASIC if it is a root-level event (a component failure, human action or process gap that is not broken down further); evidenceToCheck says how to confirm it.`,
 };

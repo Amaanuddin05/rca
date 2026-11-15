@@ -137,7 +137,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: faultTreeEventsPrompt,
       schema: faultTreeEventsSchema,
-      userMessage: `${formatRcaContext(rca, this.context())}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n<target_event>${target.label}</target_event>`,
+      userMessage: `${formatRcaContext(rca, this.context())}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n${describeTargetEvent(rca, target)}`,
       rcaId,
     });
     return { interactionId, suggestion: { parentNodeId, ...output } };
@@ -277,6 +277,16 @@ export class AiAssistService {
     });
     return { interactionId, suggestion: output };
   }
+}
+
+/** The event to develop, with its current gate and how many events are already below it. */
+export function describeTargetEvent(
+  rca: RcaDetailDto,
+  target: RcaDetailDto['faultTreeNodes'][number],
+): string {
+  const children = rca.faultTreeNodes.filter((node) => node.parentId === target.id).length;
+  const gate = children > 0 && target.gate ? ` existing_gate="${target.gate}"` : '';
+  return `<target_event existing_children="${children}"${gate}>${target.label}</target_event>`;
 }
 
 /** z.enum needs at least one value; an empty list is a data error. */

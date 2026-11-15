@@ -17,17 +17,30 @@
       (discard)="discard(draft)"
     >
       <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <span class="text-sm font-medium">Gate</span>
-          <p-selectbutton
-            [options]="gateOptions"
-            optionLabel="label"
-            optionValue="value"
-            [(ngModel)]="draft.edit.gate"
-            ariaLabel="Gate"
-          />
-          <small class="text-muted-color">{{ draft.original.gateReason }}</small>
-        </div>
+        @if (childCount(draft.edit.parentNodeId) > 0) {
+          <p-message severity="info" icon="pi pi-share-alt">
+            The new events join the {{ childCount(draft.edit.parentNodeId) }} events already below
+            this one under its existing {{ currentGate(draft.edit.parentNodeId) }} gate. To change
+            the gate, edit the event.
+            @if (draft.original.gate !== currentGate(draft.edit.parentNodeId)) {
+              <div class="mt-1">
+                The assistant would use {{ draft.original.gate }}: {{ draft.original.gateReason }}
+              </div>
+            }
+          </p-message>
+        } @else {
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Gate</span>
+            <p-selectbutton
+              [options]="gateOptions"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="draft.edit.gate"
+              ariaLabel="Gate"
+            />
+            <small class="text-muted-color">{{ draft.original.gateReason }}</small>
+          </div>
+        }
         @for (event of draft.edit.events; track $index; let i = $index) {
           <div class="flex items-start gap-3">
             <p-checkbox [binary]="true" [(ngModel)]="event.selected" ariaLabel="Add this event" />
