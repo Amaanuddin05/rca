@@ -1,16 +1,40 @@
 import { RcaDetailDto } from '../rca/dto/rca.dto';
 
-const iso = (date: Date | null): string => (date ? date.toISOString() : 'unknown');
+export interface PromptContextOptions {
+  /** IANA time zone of the site, so times match the technician notes */
+  timeZone: string;
+  analysis?: boolean;
+  rootCause?: boolean;
+  actions?: boolean;
+}
+
+/** Formats a date in the site's local time with its UTC offset, e.g. 2026-03-04 10:15 GMT+05:30. */
+export function formatSiteTime(date: Date | string | null, timeZone: string): string {
+  if (!date) {
+    return 'unknown';
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'longOffset',
+  }).formatToParts(new Date(date));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')} ${part('timeZoneName')}`;
+}
 const text = (value: string | null | undefined): string => value?.trim() || '(not filled in)';
 
 /**
  * Renders the facts of one RCA as tagged text for the user message. This is
  * the volatile part of every prompt and is never cached.
  */
-export function formatRcaContext(
-  rca: RcaDetailDto,
-  include: { analysis?: boolean; rootCause?: boolean; actions?: boolean } = {},
-): string {
+export function formatRcaContext(rca: RcaDetailDto, include: PromptContextOptions): string {
+  const iso = (date: Date | string | null) => formatSiteTime(date, include.timeZone);
   const { workOrder } = rca;
   const { asset } = workOrder;
   const parts: string[] = [

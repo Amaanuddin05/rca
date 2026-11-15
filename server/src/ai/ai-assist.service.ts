@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CatalogService } from '../catalog/catalog.service';
 import { formatRcaNumber } from '../common/rca-number';
 import { FailureCodeType, FaultTreeNodeType } from '../generated/prisma/enums';
@@ -37,7 +38,12 @@ import {
 import { problemStatementPrompt, problemStatementSchema } from './prompts/problem-statement.prompt';
 import { qualityCheckPrompt, qualityCheckSchema } from './prompts/quality-check.prompt';
 import { buildSimilarCasesSchema, similarCasesPrompt } from './prompts/similar-cases.prompt';
-import { formatFaultTree, formatRcaContext } from './rca-prompt-context';
+import {
+  PromptContextOptions,
+  formatFaultTree,
+  formatRcaContext,
+  formatSiteTime,
+} from './rca-prompt-context';
 import { SimilarCasesService } from './similar-cases.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,14 +57,27 @@ export class AiAssistService {
     private readonly catalog: CatalogService,
     private readonly similarCaseFinder: SimilarCasesService,
     private readonly prisma: PrismaService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.timeZone = config.getOrThrow<string>('SITE_TIME_ZONE');
+  }
+
+  private readonly timeZone: string;
+
+  private context(include: Omit<PromptContextOptions, 'timeZone'> = {}): PromptContextOptions {
+    return { ...include, timeZone: this.timeZone };
+  }
+
+  private fullContext(rca: RcaDetailDto): string {
+    return formatRcaContext(rca, this.context({ analysis: true, rootCause: true, actions: true }));
+  }
 
   async problemStatement(rcaId: string): Promise<ProblemStatementResponseDto> {
     const rca = await this.rcaService.get(rcaId);
     const { interactionId, output } = await this.ai.run({
       prompt: problemStatementPrompt,
       schema: problemStatementSchema,
-      userMessage: formatRcaContext(rca),
+      userMessage: formatRcaContext(rca, this.context()),
       rcaId,
     });
     return { interactionId, suggestion: output };
@@ -72,7 +91,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: methodRecommendationPrompt,
       schema: methodRecommendationSchema,
-      userMessage: `${formatRcaContext(rca)}\n\n<history>\nOther work orders on this asset: ${recurrences}\n</history>`,
+      userMessage: `${formatRcaContext(rca, this.context())}\n\n<history>\nOther work orders on this asset: ${recurrences}\n</history>`,
       rcaId,
     });
     return { interactionId, suggestion: output };
@@ -83,7 +102,10 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: nextWhyPrompt,
       schema: nextWhySchema,
-      userMessage: formatRcaContext({ ...rca, method: 'FIVE_WHYS' }, { analysis: true }),
+      userMessage: formatRcaContext(
+        { ...rca, method: 'FIVE_WHYS' },
+        this.context({ analysis: true }),
+      ),
       rcaId,
     });
     return { interactionId, suggestion: output };
@@ -94,7 +116,10 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: fishboneCausesPrompt,
       schema: fishboneCausesSchema,
-      userMessage: formatRcaContext({ ...rca, method: 'FISHBONE' }, { analysis: true }),
+      userMessage: formatRcaContext(
+        { ...rca, method: 'FISHBONE' },
+        this.context({ analysis: true }),
+      ),
       rcaId,
     });
     return { interactionId, suggestion: output.causes };
@@ -112,7 +137,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: faultTreeEventsPrompt,
       schema: faultTreeEventsSchema,
-      userMessage: `${formatRcaContext(rca)}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n<target_event>${target.label}</target_event>`,
+      userMessage: `${formatRcaContext(rca, this.context())}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n<target_event>${target.label}</target_event>`,
       rcaId,
     });
     return { interactionId, suggestion: { parentNodeId, ...output } };
@@ -133,7 +158,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: failureCodesPrompt,
       schema,
-      userMessage: `${formatRcaContext(rca, { analysis: true, rootCause: true })}\n\n<allowed_codes class="${assetClass.code}">\n${allowed}\n</allowed_codes>`,
+      userMessage: `${formatRcaContext(rca, this.context({ analysis: true, rootCause: true }))}\n\n<allowed_codes class="${assetClass.code}">\n${allowed}\n</allowed_codes>`,
       rcaId,
     });
     const find = (type: FailureCodeType, code: string) => {
@@ -174,8 +199,8 @@ export class AiAssistService {
       prompt: actionsPrompt,
       schema: buildActionsSchema(nonEmpty(people.map((person) => person.id))),
       userMessage: [
-        formatRcaContext(rca, { analysis: true, rootCause: true, actions: true }),
-        `<site>\nAssets of class ${rca.workOrder.asset.assetClass.name} on site: ${sameClassAssets}\nToday: ${today.toISOString().slice(0, 10)}\n</site>`,
+        this.fullContext(rca),
+        `<site>\nAssets of class ${rca.workOrder.asset.assetClass.name} on site: ${sameClassAssets}\nToday: ${formatSiteTime(today, this.timeZone).slice(0, 10)}\n</site>`,
         `<people>\n${people.map((person) => `- ${person.id}: ${person.name}, ${person.jobTitle}`).join('\n')}\n</people>`,
       ].join('\n\n'),
       rcaId,
@@ -206,7 +231,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: similarCasesPrompt,
       schema: buildSimilarCasesSchema(nonEmpty(candidates.map((candidate) => candidate.id))),
-      userMessage: `${formatRcaContext(rca, { rootCause: true })}\n\n<candidates>\n${candidateText}\n</candidates>`,
+      userMessage: `${formatRcaContext(rca, this.context({ rootCause: true }))}\n\n<candidates>\n${candidateText}\n</candidates>`,
       rcaId,
     });
     const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
@@ -233,7 +258,7 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: qualityCheckPrompt,
       schema: qualityCheckSchema,
-      userMessage: fullContext(rca),
+      userMessage: this.fullContext(rca),
       rcaId,
     });
     return {
@@ -247,15 +272,11 @@ export class AiAssistService {
     const { interactionId, output } = await this.ai.run({
       prompt: managerSummaryPrompt,
       schema: managerSummarySchema,
-      userMessage: fullContext(rca),
+      userMessage: this.fullContext(rca),
       rcaId,
     });
     return { interactionId, suggestion: output };
   }
-}
-
-function fullContext(rca: RcaDetailDto): string {
-  return formatRcaContext(rca, { analysis: true, rootCause: true, actions: true });
 }
 
 /** z.enum needs at least one value; an empty list is a data error. */

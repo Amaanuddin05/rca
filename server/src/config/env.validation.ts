@@ -3,6 +3,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsOptional,
+  IsTimeZone,
   IsString,
   IsUrl,
   Max,
@@ -41,6 +42,11 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   AI_MODEL_REASONING: string = 'claude-opus-5-5';
+
+  /** IANA time zone of the site. Times in AI prompts are given in this zone. */
+  @IsOptional()
+  @IsTimeZone()
+  SITE_TIME_ZONE: string = 'Asia/Kolkata';
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
