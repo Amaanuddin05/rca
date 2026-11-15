@@ -66,13 +66,16 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 3. **Closed vocabularies.** Failure codes, action owners and similar-case ids are `enum`s built from the database for that request, so Claude cannot invent a code, a person or a case.
 4. **Audit trail.** `AiInteraction` stores feature, prompt version, model, request, response, tokens (including cache reads), latency and outcome (PENDING, ACCEPTED, REJECTED or FAILED), plus whether the user edited the suggestion first. The workspace shows it per RCA, and Insights shows acceptance rates.
 5. **Prompts in one place.** `server/src/ai/prompts/*.prompt.ts`, each with a version string (`problem-statement@1+kb-1`).
-6. **Prompt caching.** The long fixed block (RCA rules, methods, standards and the full failure-code list) is the first system block with `cache_control`. Feature instructions and the case data come after it, so all features share one cached prefix.
+6. **Prompt caching.** The long fixed block (RCA rules, methods, standards and the full failure-code list, about 3.7k tokens) is the first system block with `cache_control`. Feature instructions and the case data come after it.
+   - **Measured on the WO-1042 run:** repeated calls of the same feature read the block from cache (3,687 cached tokens on the 2nd and 3rd "next why"). The first call of each feature did not.
+   - **Likely reason:** each feature sends its own output schema, which changes the start of the prompt. Caching therefore pays off per feature, not across features. This still covers the most repeated steps (next why, fishbone, fault tree).
 7. **Failure handling.**
    - The SDK retries 429/5xx.
    - Errors become clear HTTP errors: 429 "busy, retry", 503 "unavailable", 422 on refusal, 502 on bad output.
    - Error text is redacted before logging.
    - Without an API key, AI buttons are disabled and everything else still works.
-8. **Secrets.** The key is read only through `@nestjs/config` and never reaches the browser.
+8. **Local time in prompts.** Dates are sent in the site's time zone (`SITE_TIME_ZONE`) with their offset. Technician notes use local time, and UTC timestamps made the assistant leave the start time empty.
+9. **Secrets.** The key is read only through `@nestjs/config` and never reaches the browser.
 
 ## 5. Stack and code rules
 
