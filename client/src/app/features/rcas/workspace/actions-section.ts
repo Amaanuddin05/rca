@@ -188,6 +188,8 @@ export class ActionsSection {
           ownerId: action.ownerId,
           dueDate: action.dueDate.toISOString(),
           status: action.alreadyDone ? ActionStatus.Done : ActionStatus.Open,
+          // An action already done is recorded as done on its date, not today.
+          completedAt: action.alreadyDone ? action.dueDate.toISOString() : undefined,
         },
       }),
     );

@@ -211,7 +211,7 @@ export class AiAssistService {
       suggestion: output.actions.map(({ ownerUserId, dueInDays, ...action }) => ({
         ...action,
         owner: peopleById.get(ownerUserId)!,
-        dueDate: new Date(today.getTime() + Math.max(dueInDays, 0) * DAY_MS),
+        dueDate: suggestedDueDate(action.alreadyDone, dueInDays, today, rca.workOrder.completedAt),
       })),
     };
   }
@@ -277,6 +277,22 @@ export class AiAssistService {
     });
     return { interactionId, suggestion: output };
   }
+}
+
+/**
+ * Due date for a suggested action. An action the technician already did is
+ * dated when the work order was completed, not counted forward from today.
+ */
+export function suggestedDueDate(
+  alreadyDone: boolean,
+  dueInDays: number,
+  today: Date,
+  workOrderCompletedAt: Date | string | null,
+): Date {
+  if (alreadyDone) {
+    return workOrderCompletedAt ? new Date(workOrderCompletedAt) : today;
+  }
+  return new Date(today.getTime() + Math.max(dueInDays, 0) * DAY_MS);
 }
 
 /** The event to develop, with its current gate and how many events are already below it. */

@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -288,9 +288,17 @@ export class CreateCapaActionDto {
   @IsOptional()
   @IsEnum(ActionStatus)
   status?: ActionStatus;
+
+  /** When the action was done, for actions recorded as DONE after the fact. Defaults to now. */
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  completedAt?: Date | null;
 }
 
-export class UpdateCapaActionDto extends PartialType(CreateCapaActionDto) {}
+export class UpdateCapaActionDto extends PartialType(
+  OmitType(CreateCapaActionDto, ['completedAt'] as const),
+) {}
 
 export class SubmitRcaDto {
   /** User who submits the RCA for review */

@@ -20,9 +20,15 @@ export class RcaActionsService {
   async add(rcaId: string, dto: CreateCapaActionDto): Promise<RcaDetailDto> {
     await this.access.assertCanEdit(rcaId, 'content');
     await this.users.requireActor(dto.ownerId);
-    const status = dto.status ?? ActionStatus.OPEN;
+    const { completedAt, ...data } = dto;
+    const status = data.status ?? ActionStatus.OPEN;
     await this.prisma.capaAction.create({
-      data: { ...dto, status, completedAt: completedAtFor(status), rcaId },
+      data: {
+        ...data,
+        status,
+        completedAt: status === ActionStatus.DONE ? (completedAt ?? new Date()) : null,
+        rcaId,
+      },
     });
     return this.rcaService.get(rcaId);
   }

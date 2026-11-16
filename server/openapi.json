@@ -3054,6 +3054,12 @@
           "dueDate": {
             "format": "date-time",
             "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "When the action was done, for actions recorded as DONE after the fact. Defaults to now."
           }
         },
         "required": [
