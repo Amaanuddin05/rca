@@ -43,8 +43,31 @@
             (onClick)="submit()"
           />
         }
+        @if (rca.status === approved) {
+          <p-button
+            label="Close RCA"
+            icon="pi pi-verified"
+            severity="contrast"
+            [disabled]="closeIssues().length > 0"
+            [loading]="store.saving()"
+            (onClick)="close()"
+          />
+        }
       </div>
     </div>
+
+    @if (closeIssues().length > 0) {
+      <p-message severity="info" icon="pi pi-verified">
+        <div class="flex flex-col gap-1">
+          <span class="font-semibold">Before you can close:</span>
+          <ul class="m-0 pl-4">
+            @for (issue of closeIssues(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        </div>
+      </p-message>
+    }
 
     @if (store.editable() && !rca.readiness.ready) {
       <p-message severity="info" icon="pi pi-list-check">
