@@ -15,6 +15,7 @@ import { CreateRcaDto, RcaQueryDto, UpdateRcaDto } from './dto/rca-input.dto';
 import { CapaActionDto, RcaDetailDto, RcaListItemDto } from './dto/rca.dto';
 import { EditKind, RcaAccessService } from './rca-access.service';
 import { checkReadiness } from './rca-readiness';
+import { rcaStartBlocker } from './rca-start';
 
 const FAILURE_CODE_SELECT = {
   id: true,
@@ -238,6 +239,7 @@ export class RcaService {
         id: true,
         number: true,
         title: true,
+        status: true,
         reportedAt: true,
         startedAt: true,
         completedAt: true,
@@ -251,6 +253,10 @@ export class RcaService {
     }
     if (workOrder.rca) {
       throw new ConflictException(`Work order ${workOrder.number} already has an RCA`);
+    }
+    const blocker = rcaStartBlocker(workOrder);
+    if (blocker) {
+      throw new BadRequestException(blocker);
     }
 
     const source = `Work order ${workOrder.number}`;

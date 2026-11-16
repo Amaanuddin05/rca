@@ -10,6 +10,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 import { combineLatest, debounceTime, switchMap } from 'rxjs';
 import {
   RcasService,
@@ -34,6 +35,7 @@ import { PRIORITY, RCA_STATUS, WORK_ORDER_STATUS, lookup, optionsFrom } from '..
     InputText,
     IconField,
     InputIcon,
+    Tooltip,
   ],
   templateUrl: './work-order-list.page.html',
 })
@@ -47,6 +49,7 @@ export class WorkOrderListPage {
   protected readonly status = WORK_ORDER_STATUS;
   protected readonly rcaStatus = RCA_STATUS;
   protected readonly lookup = lookup;
+  protected readonly openStatus = WorkOrderStatus.Open;
   protected readonly statusOptions = optionsFrom(WORK_ORDER_STATUS);
   protected readonly priorityOptions = optionsFrom(PRIORITY);
 
@@ -81,6 +84,22 @@ export class WorkOrderListPage {
         },
         error: () => this.loading.set(false),
       });
+  }
+
+  /**
+   * Explains the Start RCA button. The server refuses open work orders; the
+   * hint only tells the user why before they click.
+   */
+  protected startHint(workOrder: WorkOrderDto): string | undefined {
+    switch (workOrder.status) {
+      case WorkOrderStatus.Open:
+        return 'Work has not started yet, so there is nothing to analyse.';
+      case WorkOrderStatus.InProgress:
+      case WorkOrderStatus.OnHold:
+        return 'Work is not finished: downtime and the fix are still missing. Start now to save evidence early.';
+      default:
+        return undefined;
+    }
   }
 
   /** Opens the existing RCA or starts a new one owned by the current user. */

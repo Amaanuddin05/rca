@@ -56,6 +56,14 @@
       </div>
     </div>
 
+    @if (!rca.workOrder.completedAt) {
+      <p-message severity="warn" icon="pi pi-clock">
+        Work order {{ rca.workOrder.number }} is not finished yet, so downtime and the repair are
+        still missing. Save evidence now (parts, photos, alarm logs) and complete the analysis once
+        the work is done.
+      </p-message>
+    }
+
     @if (closeIssues().length > 0) {
       <p-message severity="info" icon="pi pi-verified">
         <div class="flex flex-col gap-1">

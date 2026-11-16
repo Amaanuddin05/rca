@@ -111,14 +111,17 @@
             [severity]="lookup(rcaStatus, wo.rca.status).severity"
           />
         } @else {
-          <p-button
-            label="Start RCA"
-            icon="pi pi-search-plus"
-            size="small"
-            [outlined]="true"
-            [loading]="startingFor() === wo.id"
-            (onClick)="openOrStartRca(wo)"
-          />
+          <span [pTooltip]="startHint(wo)" tooltipPosition="left">
+            <p-button
+              label="Start RCA"
+              icon="pi pi-search-plus"
+              size="small"
+              [outlined]="true"
+              [disabled]="wo.status === openStatus"
+              [loading]="startingFor() === wo.id"
+              (onClick)="openOrStartRca(wo)"
+            />
+          </span>
         }
       </td>
     </tr>
