@@ -298,9 +298,25 @@ model TimelineEvent {
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @db.Timestamptz(6)
 
-  rca Rca @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+  rca         Rca          @relation(fields: [rcaId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
 
   @@index([rcaId, occurredAt])
+}
+
+/// Evidence file for a timeline event. The bytes live in object storage (Cloudflare R2).
+model Attachment {
+  id              String   @id @default(uuid()) @db.Uuid
+  timelineEventId String   @db.Uuid
+  fileName        String
+  contentType     String
+  sizeBytes       Int
+  storageKey      String   @unique
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  timelineEvent TimelineEvent @relation(fields: [timelineEventId], references: [id], onDelete: Cascade)
+
+  @@index([timelineEventId])
 }
 
 model WhyStep {

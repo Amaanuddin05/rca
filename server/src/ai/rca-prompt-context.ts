@@ -49,7 +49,7 @@ Downtime minutes: ${workOrder.downtimeMinutes ?? 'unknown'}
 Technician notes: ${text(workOrder.technicianNotes)}
 </work_order>`,
     `<timeline>
-${rca.timelineEvents.map((event) => `- ${iso(event.occurredAt)}: ${event.description}${event.source ? ` [source: ${event.source}]` : ''}`).join('\n') || '(empty)'}
+${rca.timelineEvents.map((event) => `- ${iso(event.occurredAt)}: ${event.description}${event.source ? ` [source: ${event.source}]` : ''}${event.attachments.length > 0 ? ` [files: ${event.attachments.map((file) => file.fileName).join(', ')}]` : ''}`).join('\n') || '(empty)'}
 </timeline>`,
     `<problem>
 What: ${text(rca.problemWhat)}

@@ -27,11 +27,29 @@ export class RcaWorkOrderDto {
   technician!: UserRefDto | null;
 }
 
+/** Evidence file on a timeline event. Open it through GET /attachments/{id}/content. */
+export class AttachmentDto {
+  id!: string;
+  fileName!: string;
+  contentType!: string;
+  sizeBytes!: number;
+  createdAt!: Date;
+}
+
 export class TimelineEventDto {
   id!: string;
   occurredAt!: Date;
   description!: string;
   source!: string | null;
+  attachments!: AttachmentDto[];
+}
+
+export class AttachmentStatusDto {
+  /** False when Cloudflare R2 is not configured. Timeline events still work without files. */
+  enabled!: boolean;
+  maxBytes!: number;
+  maxPerEvent!: number;
+  allowedTypes!: string[];
 }
 
 export class WhyStepDto {

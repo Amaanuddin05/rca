@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { FaultTreeNodeType } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
 import {
   CreateFaultTreeNodeDto,
   CreateFishboneCauseDto,
@@ -21,6 +22,7 @@ export class RcaAnalysisService {
     private readonly prisma: PrismaService,
     private readonly access: RcaAccessService,
     private readonly rcaService: RcaService,
+    private readonly storage: StorageService,
   ) {}
 
   async addTimelineEvent(rcaId: string, dto: CreateTimelineEventDto): Promise<RcaDetailDto> {
@@ -42,12 +44,18 @@ export class RcaAnalysisService {
     return this.rcaService.get(rcaId);
   }
 
+  /** Deleting an event also removes its files from storage (rows go by cascade). */
   async deleteTimelineEvent(rcaId: string, eventId: string): Promise<RcaDetailDto> {
     await this.access.assertCanEdit(rcaId, 'content');
+    const files = await this.prisma.attachment.findMany({
+      where: { timelineEventId: eventId, timelineEvent: { rcaId } },
+      select: { storageKey: true },
+    });
     await this.assertUpdated(
       this.prisma.timelineEvent.deleteMany({ where: { id: eventId, rcaId } }),
       'Timeline event',
     );
+    await this.storage.deleteQuietly(files.map((file) => file.storageKey));
     return this.rcaService.get(rcaId);
   }
 

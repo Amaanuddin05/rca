@@ -75,7 +75,16 @@ export const RCA_DETAIL_SELECT = {
   createdAt: true,
   updatedAt: true,
   timelineEvents: {
-    select: { id: true, occurredAt: true, description: true, source: true },
+    select: {
+      id: true,
+      occurredAt: true,
+      description: true,
+      source: true,
+      attachments: {
+        select: { id: true, fileName: true, contentType: true, sizeBytes: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
     orderBy: { occurredAt: 'asc' },
   },
   whySteps: {

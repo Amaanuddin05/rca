@@ -47,6 +47,26 @@ class EnvironmentVariables {
   @IsOptional()
   @IsTimeZone()
   SITE_TIME_ZONE: string = 'Asia/Kolkata';
+
+  /** Cloudflare account ID for R2. Without all four R2 settings, attachments are turned off. */
+  @IsOptional()
+  @IsString()
+  R2_ACCOUNT_ID?: string;
+
+  /** R2 API token access key ID (Object Read & Write on the bucket) */
+  @IsOptional()
+  @IsString()
+  R2_ACCESS_KEY_ID?: string;
+
+  /** R2 API token secret access key */
+  @IsOptional()
+  @IsString()
+  R2_SECRET_ACCESS_KEY?: string;
+
+  /** R2 bucket for evidence files */
+  @IsOptional()
+  @IsString()
+  R2_BUCKET?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

@@ -812,6 +812,156 @@
         ]
       }
     },
+    "/api/attachments/status": {
+      "get": {
+        "operationId": "attachmentStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tells the UI whether file upload is available and what it accepts",
+        "tags": [
+          "rca-attachments"
+        ]
+      }
+    },
+    "/api/rcas/{id}/timeline/{eventId}/attachments": {
+      "post": {
+        "operationId": "uploadAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Adds an evidence file (photo or PDF, up to 10 MB) to a timeline event",
+        "tags": [
+          "rca-attachments"
+        ]
+      }
+    },
+    "/api/rcas/{id}/timeline/{eventId}/attachments/{attachmentId}": {
+      "delete": {
+        "operationId": "deleteAttachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RcaDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "rca-attachments"
+        ]
+      }
+    },
+    "/api/attachments/{attachmentId}/content": {
+      "get": {
+        "operationId": "attachmentContent",
+        "parameters": [
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the file in storage"
+          }
+        },
+        "summary": "Redirects to a short-lived signed R2 link, so pages can use this stable\naddress in links and image tags.",
+        "tags": [
+          "rca-attachments"
+        ]
+      }
+    },
     "/api/rcas/{id}/actions": {
       "post": {
         "operationId": "addAction",
@@ -2198,6 +2348,34 @@
           "technician"
         ]
       },
+      "AttachmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "contentType",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
       "TimelineEventDto": {
         "type": "object",
         "properties": {
@@ -2214,13 +2392,20 @@
           "source": {
             "type": "string",
             "nullable": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentDto"
+            }
           }
         },
         "required": [
           "id",
           "occurredAt",
           "description",
-          "source"
+          "source",
+          "attachments"
         ]
       },
       "WhyStepDto": {
@@ -3019,6 +3204,33 @@
             "type": "boolean"
           }
         }
+      },
+      "AttachmentStatusDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when Cloudflare R2 is not configured. Timeline events still work without files."
+          },
+          "maxBytes": {
+            "type": "number"
+          },
+          "maxPerEvent": {
+            "type": "number"
+          },
+          "allowedTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "maxBytes",
+          "maxPerEvent",
+          "allowedTypes"
+        ]
       },
       "CreateCapaActionDto": {
         "type": "object",
