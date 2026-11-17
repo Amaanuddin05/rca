@@ -54,6 +54,15 @@
                   @if (event.source) {
                     <span class="text-muted-color"> ({{ event.source }})</span>
                   }
+                  @for (file of event.attachments; track file.id) {
+                    <a
+                      [href]="attachmentUrl(file)"
+                      target="_blank"
+                      rel="noopener"
+                      class="ml-2 whitespace-nowrap text-primary no-underline"
+                      ><i class="pi pi-paperclip"></i> {{ file.fileName }}</a
+                    >
+                  }
                 </li>
               }
             </ul>

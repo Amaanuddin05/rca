@@ -18,7 +18,7 @@ The design, the methods and standards chosen and how AI output is controlled are
   time, downtime and a first timeline from the work order.
 - **RCA list**: status (Draft, In review, Approved, Closed), method, owner, open and overdue
   actions; filter and search.
-- **RCA workspace**: problem description and timeline, analysis with **5 Whys**, **Fishbone (6M)**
+- **RCA workspace**: problem description and timeline (with photos and PDFs stored in Cloudflare R2), analysis with **5 Whys**, **Fishbone (6M)**
   or **Fault Tree (AND/OR)**, confirmed root cause with 6M category and ISO 14224 failure codes,
   corrective and preventive actions, verification of effectiveness, manager summary and an AI audit
   trail. Submit is enabled once the readiness checks pass.
@@ -41,23 +41,29 @@ The design, the methods and standards chosen and how AI output is controlled are
 1. Create a database, e.g. `rca_dev`, in your local PostgreSQL.
 2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`. Add `ANTHROPIC_API_KEY`
    (a Console API key on one line) to turn the AI assistant on.
-3. Install dependencies (the server runs `prisma generate` on install):
+3. Optional, for photos and PDFs on timeline events: in the Cloudflare dashboard create an R2
+   bucket and an R2 API token with **Object Read & Write** on that bucket. Put the account ID,
+   access key ID, secret access key and bucket name in the `R2_*` settings of `server/.env`.
+   The bucket stays private and needs no CORS rules. Without these settings the app works and
+   the attach button is hidden.
+4. Install dependencies (the server runs `prisma generate` on install):
 
    ```bash
    npm --prefix server install
    npm --prefix client install
    ```
 
-4. Apply migrations and load the sample data (13 work orders, 24 assets, 5 earlier RCAs):
+5. Apply migrations and load the sample data (13 work orders, 24 assets, 5 earlier RCAs):
 
    ```bash
    npm --prefix server exec prisma migrate deploy
    npm --prefix server exec prisma db seed
    ```
 
-   The seed clears the tables first, so run it again at any time to reset the demo.
+   The seed clears the tables first, so run it again at any time to reset the demo. It does not
+   empty the R2 bucket.
 
-5. Generate the Angular API client:
+6. Generate the Angular API client:
 
    ```bash
    npm --prefix client run generate:api

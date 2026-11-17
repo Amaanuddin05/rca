@@ -21,6 +21,7 @@ import {
 } from '../../core/api';
 import { AiStatusStore } from '../../core/ai-status.store';
 import { CurrentUserStore } from '../../core/current-user.store';
+import { injectAttachmentUrl } from '../../shared/attachments';
 import { AiButton } from '../../shared/ai-button';
 import { formatFaultTree } from '../../shared/fault-tree-text';
 import {
@@ -63,6 +64,7 @@ export class ReviewPage implements OnInit {
   private readonly aiStatus = inject(AiStatusStore);
   private readonly router = inject(Router);
   protected readonly currentUser = inject(CurrentUserStore);
+  protected readonly attachmentUrl = injectAttachmentUrl();
 
   /** Route parameter */
   readonly id = input.required<string>();

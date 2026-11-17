@@ -33,7 +33,7 @@ PostgreSQL with Prisma 7 migrations. Every table has `createdAt`/`updatedAt` as 
 ```
 User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── FailureCode (MODE|MECHANISM|CAUSE)
       │       │            └── Location
-      │       └── 1:1 ── Rca ──< TimelineEvent
+      │       └── 1:1 ── Rca ──< TimelineEvent ──< Attachment (file in Cloudflare R2)
       │                   ├──< WhyStep (position)
       │                   ├──< FishboneCause (6M category, isRootCause)
       │                   ├──< FaultTreeNode (self-relation, gate AND|OR)
@@ -45,6 +45,11 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 - **Status flow:** `DRAFT → IN_REVIEW → APPROVED → CLOSED`, with `IN_REVIEW → DRAFT` when changes are requested. Transitions are conditional updates (`WHERE status = …`), so two users can't move the same RCA at once.
 - **Edit rules:** analysis content can change only in DRAFT. Action progress and verification can change in DRAFT and APPROVED.
 - **Search:** `Rca.searchVector` is a generated, weighted `tsvector` column with a GIN index, written as SQL in the migration.
+- **Evidence files:** photos and PDFs on timeline events are stored in Cloudflare R2 through its S3-compatible API (AWS SDK v3, as the R2 docs describe). The database keeps the name, type, size and object key.
+  - Uploads go through the API, which checks size (10 MB) and the real file type from its content, so the browser never holds storage credentials and the bucket needs no CORS rules.
+  - Files open through `GET /api/attachments/:id/content`, which redirects to a signed link valid for 5 minutes. The bucket stays private.
+  - The object is written before the row and removed again if the row fails; deleting a file or its event removes the object. Seeding the database does not empty the bucket.
+  - Prompts list the file names on each event; Claude does not read the files themselves yet.
 - **Queries:** no N+1. Lists use `select`/`include` with relation counts, and Insights uses `groupBy`/aggregates.
 
 ## 4. Where AI is used and how its output is controlled
@@ -92,6 +97,6 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
    - The best excerpts go into the existing prompt builders as extra context, and answers cite manual and page. For WO-1042 it could surface the manufacturer's belt inspection interval from the AHU manual.
 2. **Effectiveness tracking:** automatic recurrence detection (a new WO on the same asset class with the same mechanism) and reminders at the `verifyBy` date.
 3. **Real authentication and roles** in place of the user picker, and a team list per RCA (8D D1).
-4. **Evidence attachments** (photos, BMS exports) on timeline events and causes.
+4. **More evidence:** let Claude look at attached photos and PDFs, and allow files on causes and CSV exports from the BMS.
 5. **Prompt evaluation:** use the logged accept/edit/reject data to build an eval set and compare prompt versions before changing them.
 6. **Asynchronous AI calls** (queue + polling) for the slower quality check, and streaming for long outputs.
