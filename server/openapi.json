@@ -2641,6 +2641,37 @@
           "createdAt"
         ]
       },
+      "RcaStep": {
+        "type": "string",
+        "enum": [
+          "PROBLEM",
+          "ANALYSIS",
+          "ROOT_CAUSE",
+          "ACTIONS",
+          "VERIFICATION"
+        ],
+        "description": "Workspace step where the item is completed"
+      },
+      "ReadinessIssueDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "description": "Workspace step where the item is completed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RcaStep"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "message"
+        ]
+      },
       "RcaReadinessDto": {
         "type": "object",
         "properties": {
@@ -2648,10 +2679,10 @@
             "type": "boolean"
           },
           "issues": {
-            "description": "Human-readable list of what is still missing",
+            "description": "What is still missing, in step order. Only the chosen analysis method is checked.",
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ReadinessIssueDto"
             }
           }
         },

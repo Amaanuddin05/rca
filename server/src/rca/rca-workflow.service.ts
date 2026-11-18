@@ -33,7 +33,7 @@ export class RcaWorkflowService {
     if (!rca.readiness.ready) {
       throw new BadRequestException({
         message: 'The RCA is not complete yet',
-        issues: rca.readiness.issues,
+        issues: rca.readiness.issues.map((issue) => issue.message),
       });
     }
     await this.transition(rcaId, RcaStatus.DRAFT, {

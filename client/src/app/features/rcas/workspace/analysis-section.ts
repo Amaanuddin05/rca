@@ -38,8 +38,8 @@ import { RcaWorkspaceStore } from './rca-workspace.store';
         <div>
           <h2 class="m-0 text-lg font-semibold">Cause analysis</h2>
           <p class="m-0 text-sm text-muted-color">
-            5 Whys for a single failure chain, fishbone when several factors may contribute, fault
-            tree for safety-critical or redundant systems.
+            Use one method. 5 Whys for a single failure chain, fishbone when several factors may
+            contribute, fault tree for safety-critical or redundant systems.
           </p>
         </div>
         @if (store.editable()) {
@@ -86,16 +86,22 @@ import { RcaWorkspaceStore } from './rca-workspace.store';
       }
 
       @if (store.rca(); as rca) {
-        <p-selectbutton
-          [options]="methodOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="rca.method"
-          (ngModelChange)="setMethod($event)"
-          [disabled]="!store.editable()"
-          [allowEmpty]="false"
-          ariaLabel="Analysis method"
-        />
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="method-label" class="text-sm font-medium">Method (pick one):</span>
+          <p-selectbutton
+            [options]="methodOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="rca.method"
+            (ngModelChange)="setMethod($event)"
+            [disabled]="!store.editable()"
+            [allowEmpty]="false"
+            ariaLabelledBy="method-label"
+          />
+          @if (store.editable()) {
+            <small class="text-muted-color">Switching keeps the work done in each method.</small>
+          }
+        </div>
         @switch (rca.method) {
           @case ('FIVE_WHYS') {
             <app-five-whys-section />

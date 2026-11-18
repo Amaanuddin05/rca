@@ -81,9 +81,23 @@
       <p-message severity="info" icon="pi pi-list-check">
         <div class="flex flex-col gap-1">
           <span class="font-semibold">Before you can submit:</span>
-          <ul class="m-0 pl-4">
-            @for (issue of rca.readiness.issues; track issue) {
-              <li>{{ issue }}</li>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0">
+            @for (group of readinessGroups(); track group.step) {
+              <li>
+                <p-button
+                  [label]="group.label"
+                  [link]="true"
+                  size="small"
+                  class="-ml-3"
+                  [ariaLabel]="'Open ' + group.label"
+                  (onClick)="activeTab.set(group.tab)"
+                />
+                <ul class="m-0 pl-6">
+                  @for (message of group.messages; track message) {
+                    <li>{{ message }}</li>
+                  }
+                </ul>
+              </li>
             }
           </ul>
         </div>

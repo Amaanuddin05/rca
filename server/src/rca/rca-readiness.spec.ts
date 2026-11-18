@@ -1,5 +1,7 @@
 import { ActionType, RcaMethod } from '../generated/prisma/enums';
-import { checkReadiness, ReadinessInput } from './rca-readiness';
+import { checkReadiness, RcaStep, ReadinessInput } from './rca-readiness';
+
+const messages = (input: ReadinessInput) => checkReadiness(input).map((issue) => issue.message);
 
 const completeFiveWhys: ReadinessInput = {
   method: RcaMethod.FIVE_WHYS,
@@ -26,11 +28,13 @@ describe('checkReadiness', () => {
       ...completeFiveWhys,
       actions: [{ type: ActionType.CORRECTIVE }],
     });
-    expect(issues).toEqual(['Add at least one preventive action for the root cause.']);
+    expect(issues).toEqual([
+      { step: RcaStep.ACTIONS, message: 'Add at least one preventive action for the root cause.' },
+    ]);
   });
 
   it('requires a deep enough why chain', () => {
-    const issues = checkReadiness({
+    const issues = messages({
       ...completeFiveWhys,
       whySteps: [{ answer: 'Belt snapped' }, { answer: '  ' }],
     });
@@ -39,10 +43,10 @@ describe('checkReadiness', () => {
 
   it('requires a marked root cause for fishbone and fault tree', () => {
     expect(
-      checkReadiness({ ...completeFiveWhys, method: RcaMethod.FISHBONE, fishboneCauses: [] }),
+      messages({ ...completeFiveWhys, method: RcaMethod.FISHBONE, fishboneCauses: [] }),
     ).toContain('Mark at least one fishbone cause as the confirmed root cause.');
 
-    const faultTreeIssues = checkReadiness({
+    const faultTreeIssues = messages({
       ...completeFiveWhys,
       method: RcaMethod.FAULT_TREE,
       faultTreeNodes: [{ parentId: 'x', isRootCause: false }],
@@ -65,5 +69,20 @@ describe('checkReadiness', () => {
       actions: [],
     });
     expect(issues).toHaveLength(8);
+    expect(issues.map((issue) => issue.step)).toEqual([
+      RcaStep.PROBLEM,
+      RcaStep.ANALYSIS,
+      RcaStep.ROOT_CAUSE,
+      RcaStep.ROOT_CAUSE,
+      RcaStep.ROOT_CAUSE,
+      RcaStep.ACTIONS,
+      RcaStep.ACTIONS,
+      RcaStep.VERIFICATION,
+    ]);
+  });
+
+  it('checks only the chosen analysis method', () => {
+    const issues = messages({ ...completeFiveWhys, fishboneCauses: [], faultTreeNodes: [] });
+    expect(issues).toEqual([]);
   });
 });

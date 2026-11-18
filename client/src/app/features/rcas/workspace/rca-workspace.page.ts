@@ -6,7 +6,7 @@ import { Message } from 'primeng/message';
 import { Skeleton } from 'primeng/skeleton';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
-import { ActionStatus, RcaStatus, RcaWorkflowService } from '../../../core/api';
+import { ActionStatus, RcaStatus, RcaStep, RcaWorkflowService } from '../../../core/api';
 import { CurrentUserStore } from '../../../core/current-user.store';
 import { PRIORITY, RCA_METHOD, RCA_STATUS } from '../../../shared/labels';
 import { ActionsSection } from './actions-section';
@@ -17,6 +17,15 @@ import { RcaWorkspaceStore } from './rca-workspace.store';
 import { RootCauseSection } from './root-cause-section';
 import { TimelineSection } from './timeline-section';
 import { VerificationSection } from './verification-section';
+
+/** Workspace tab for each RCA step, as labelled in the tab bar */
+const STEP_TABS: { step: RcaStep; tab: string; label: string }[] = [
+  { step: RcaStep.Problem, tab: 'problem', label: '1. Problem' },
+  { step: RcaStep.Analysis, tab: 'analysis', label: '2. Analysis' },
+  { step: RcaStep.RootCause, tab: 'root-cause', label: '3. Root cause' },
+  { step: RcaStep.Actions, tab: 'actions', label: '4. Actions' },
+  { step: RcaStep.Verification, tab: 'verification', label: '5. Verification' },
+];
 
 /** Main page: one RCA from problem description to verification. */
 @Component({
@@ -82,6 +91,15 @@ export class RcaWorkspacePage implements OnInit {
       issues.push('Switch to a reviewer or manager to close the RCA.');
     }
     return issues;
+  });
+
+  /** Submit checklist grouped by workspace tab, in tab order */
+  protected readonly readinessGroups = computed(() => {
+    const issues = this.store.rca()?.readiness.issues ?? [];
+    return STEP_TABS.map((step) => ({
+      ...step,
+      messages: issues.filter((issue) => issue.step === step.step).map((issue) => issue.message),
+    })).filter((group) => group.messages.length > 0);
   });
 
   ngOnInit(): void {

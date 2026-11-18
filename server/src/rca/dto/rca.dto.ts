@@ -10,6 +10,7 @@ import {
   ReviewDecision,
 } from '../../generated/prisma/enums';
 import { AssetSummaryDto } from '../../assets/assets.dto';
+import { RcaStep } from '../rca-readiness';
 import { FailureCodeDto } from '../../catalog/catalog.dto';
 import { UserRefDto } from '../../users/users.dto';
 
@@ -106,10 +107,17 @@ export class RcaReviewDto {
 }
 
 /** Result of the submit checks. The RCA can go to review when `ready` is true. */
+export class ReadinessIssueDto {
+  /** Workspace step where the item is completed */
+  @ApiProperty({ enum: RcaStep, enumName: 'RcaStep' })
+  step!: RcaStep;
+  message!: string;
+}
+
 export class RcaReadinessDto {
   ready!: boolean;
-  /** Human-readable list of what is still missing */
-  issues!: string[];
+  /** What is still missing, in step order. Only the chosen analysis method is checked. */
+  issues!: ReadinessIssueDto[];
 }
 
 export class RcaListItemDto {
