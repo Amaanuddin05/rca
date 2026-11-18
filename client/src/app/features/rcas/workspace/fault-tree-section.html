@@ -171,7 +171,13 @@
       </div>
       <div class="flex flex-col gap-1">
         <label for="node-evidence" class="text-sm font-medium">Evidence</label>
-        <textarea pTextarea id="node-evidence" rows="2" [(ngModel)]="f.evidence"></textarea>
+        <textarea
+          pTextarea
+          [autoResize]="true"
+          id="node-evidence"
+          rows="2"
+          [(ngModel)]="f.evidence"
+        ></textarea>
       </div>
       @if (f.type !== 'TOP_EVENT') {
         <div class="flex items-center gap-2">

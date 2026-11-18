@@ -64,45 +64,6 @@
       </p-message>
     }
 
-    @if (closeIssues().length > 0) {
-      <p-message severity="info" icon="pi pi-verified">
-        <div class="flex flex-col gap-1">
-          <span class="font-semibold">Before you can close:</span>
-          <ul class="m-0 pl-4">
-            @for (issue of closeIssues(); track issue) {
-              <li>{{ issue }}</li>
-            }
-          </ul>
-        </div>
-      </p-message>
-    }
-
-    @if (store.editable() && !rca.readiness.ready) {
-      <p-message severity="info" icon="pi pi-list-check">
-        <div class="flex flex-col gap-1">
-          <span class="font-semibold">Before you can submit:</span>
-          <ul class="m-0 flex list-none flex-col gap-1 p-0">
-            @for (group of readinessGroups(); track group.step) {
-              <li>
-                <p-button
-                  [label]="group.label"
-                  [link]="true"
-                  size="small"
-                  class="-ml-3"
-                  [ariaLabel]="'Open ' + group.label"
-                  (onClick)="activeTab.set(group.tab)"
-                />
-                <ul class="m-0 pl-6">
-                  @for (message of group.messages; track message) {
-                    <li>{{ message }}</li>
-                  }
-                </ul>
-              </li>
-            }
-          </ul>
-        </div>
-      </p-message>
-    }
     @if (rca.reviews.length > 0 && store.editable()) {
       @let lastReview = rca.reviews[rca.reviews.length - 1];
       @if (lastReview.decision === 'CHANGES_REQUESTED') {
@@ -131,7 +92,31 @@
                 <app-timeline-section />
               </div>
             </p-tabpanel>
-            <p-tabpanel value="analysis"><app-analysis-section /></p-tabpanel>
+            <p-tabpanel value="analysis">
+              <div class="flex flex-col gap-4">
+                <app-analysis-section />
+                @if (analysisDone()) {
+                  <div
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-border border border-primary-200 bg-primary-50 px-4 py-3 dark:border-primary-800 dark:bg-primary-950"
+                  >
+                    <div class="flex min-w-0 flex-1 items-center gap-3">
+                      <i class="pi pi-flag text-primary"></i>
+                      <span class="text-sm"
+                        >Your analysis meets the minimum. Keep digging, or move on when you're
+                        confident in the cause.</span
+                      >
+                    </div>
+                    <p-button
+                      label="Continue to 3. Root cause"
+                      icon="pi pi-arrow-right"
+                      iconPos="right"
+                      size="small"
+                      (onClick)="activeTab.set('root-cause')"
+                    />
+                  </div>
+                }
+              </div>
+            </p-tabpanel>
             <p-tabpanel value="root-cause"><app-root-cause-section /></p-tabpanel>
             <p-tabpanel value="actions"><app-actions-section /></p-tabpanel>
             <p-tabpanel value="verification"><app-verification-section /></p-tabpanel>
@@ -144,32 +129,83 @@
         </p-tabs>
       </div>
 
-      <aside class="flex flex-col gap-3 rounded-border bg-surface-0 p-4 dark:bg-surface-900">
-        <h2 class="m-0 text-base font-semibold">Work order {{ rca.workOrder.number }}</h2>
-        <div class="flex flex-wrap gap-2">
-          <p-tag [value]="rca.workOrder.asset.assetClass.name" severity="secondary" />
-        </div>
-        <p class="m-0">{{ rca.workOrder.description }}</p>
-        <div>
-          <div class="text-sm font-semibold">Technician notes</div>
-          <p class="m-0 text-sm">{{ rca.workOrder.technicianNotes ?? 'No notes.' }}</p>
-          @if (rca.workOrder.technician) {
-            <small class="text-muted-color">– {{ rca.workOrder.technician.name }}</small>
-          }
-        </div>
-        <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt class="text-muted-color">Reported</dt>
-          <dd class="m-0">{{ rca.workOrder.reportedAt | date: 'd MMM y, HH:mm' }}</dd>
-          <dt class="text-muted-color">Completed</dt>
-          <dd class="m-0">{{ (rca.workOrder.completedAt | date: 'd MMM y, HH:mm') ?? '–' }}</dd>
-          <dt class="text-muted-color">Downtime</dt>
-          <dd class="m-0">{{ rca.workOrder.downtimeMinutes ?? '–' }} min</dd>
-          <dt class="text-muted-color">Asset</dt>
-          <dd class="m-0">
-            {{ rca.workOrder.asset.manufacturer }} {{ rca.workOrder.asset.model }}
-          </dd>
-        </dl>
-      </aside>
+      <div class="flex flex-col gap-4">
+        <aside class="flex flex-col gap-3 rounded-border bg-surface-0 p-4 dark:bg-surface-900">
+          <h2 class="m-0 text-base font-semibold">Work order {{ rca.workOrder.number }}</h2>
+          <div class="flex flex-wrap gap-2">
+            <p-tag [value]="rca.workOrder.asset.assetClass.name" severity="secondary" />
+          </div>
+          <p class="m-0">{{ rca.workOrder.description }}</p>
+          <div>
+            <div class="text-sm font-semibold">Technician notes</div>
+            <p class="m-0 text-sm">{{ rca.workOrder.technicianNotes ?? 'No notes.' }}</p>
+            @if (rca.workOrder.technician) {
+              <small class="text-muted-color">– {{ rca.workOrder.technician.name }}</small>
+            }
+          </div>
+          <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt class="text-muted-color">Reported</dt>
+            <dd class="m-0">{{ rca.workOrder.reportedAt | date: 'd MMM y, HH:mm' }}</dd>
+            <dt class="text-muted-color">Completed</dt>
+            <dd class="m-0">{{ (rca.workOrder.completedAt | date: 'd MMM y, HH:mm') ?? '–' }}</dd>
+            <dt class="text-muted-color">Downtime</dt>
+            <dd class="m-0">{{ rca.workOrder.downtimeMinutes ?? '–' }} min</dd>
+            <dt class="text-muted-color">Asset</dt>
+            <dd class="m-0">
+              {{ rca.workOrder.asset.manufacturer }} {{ rca.workOrder.asset.model }}
+            </dd>
+          </dl>
+        </aside>
+
+        @if (store.editable() && !rca.readiness.ready) {
+          <section
+            class="flex flex-col gap-3 rounded-border border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950"
+            aria-labelledby="submit-checklist"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="submit-checklist" class="m-0 text-base font-semibold">
+                <i class="pi pi-list-check text-primary"></i> Before you can submit
+              </h2>
+              <p-tag [value]="rca.readiness.issues.length + ' left'" severity="warn" />
+            </div>
+            @for (group of readinessGroups(); track group.step) {
+              <div class="flex flex-col gap-1">
+                <p-button
+                  [label]="group.label"
+                  [link]="true"
+                  size="small"
+                  icon="pi pi-arrow-right"
+                  iconPos="right"
+                  class="-ml-3 self-start"
+                  [ariaLabel]="'Open ' + group.label"
+                  (onClick)="activeTab.set(group.tab)"
+                />
+                <ul class="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
+                  @for (message of group.messages; track message) {
+                    <li>{{ message }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </section>
+        }
+
+        @if (closeIssues().length > 0) {
+          <section
+            class="flex flex-col gap-3 rounded-border border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950"
+            aria-labelledby="close-checklist"
+          >
+            <h2 id="close-checklist" class="m-0 text-base font-semibold">
+              <i class="pi pi-verified text-primary"></i> Before you can close
+            </h2>
+            <ul class="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
+              @for (issue of closeIssues(); track issue) {
+                <li>{{ issue }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
     </div>
   </div>
 } @else {

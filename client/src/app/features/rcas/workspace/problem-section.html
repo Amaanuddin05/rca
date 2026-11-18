@@ -21,11 +21,25 @@
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1">
           <label for="ai-what" class="text-sm font-medium">What</label>
-          <textarea pTextarea id="ai-what" rows="2" [(ngModel)]="draft.edit.what"></textarea>
+          <textarea
+            pTextarea
+            class="grow"
+            [autoResize]="true"
+            id="ai-what"
+            rows="2"
+            [(ngModel)]="draft.edit.what"
+          ></textarea>
         </div>
         <div class="flex flex-col gap-1">
           <label for="ai-impact" class="text-sm font-medium">Impact</label>
-          <textarea pTextarea id="ai-impact" rows="2" [(ngModel)]="draft.edit.impact"></textarea>
+          <textarea
+            pTextarea
+            class="grow"
+            [autoResize]="true"
+            id="ai-impact"
+            rows="2"
+            [(ngModel)]="draft.edit.impact"
+          ></textarea>
         </div>
         <div class="flex flex-col gap-1">
           <label for="ai-where" class="text-sm font-medium">Where</label>
@@ -54,6 +68,7 @@
           <label for="ai-statement" class="text-sm font-medium">Problem statement</label>
           <textarea
             pTextarea
+            [autoResize]="true"
             id="ai-statement"
             rows="3"
             [(ngModel)]="draft.edit.problemStatement"
@@ -68,6 +83,8 @@
       <label for="what" class="text-sm font-medium">What happened</label>
       <textarea
         pTextarea
+        class="grow"
+        [autoResize]="true"
         id="what"
         rows="3"
         [(ngModel)]="form().problemWhat"
@@ -78,6 +95,8 @@
       <label for="impact" class="text-sm font-medium">Impact</label>
       <textarea
         pTextarea
+        class="grow"
+        [autoResize]="true"
         id="impact"
         rows="3"
         [(ngModel)]="form().impact"
@@ -126,6 +145,7 @@
       <label for="statement" class="text-sm font-medium">Problem statement</label>
       <textarea
         pTextarea
+        [autoResize]="true"
         id="statement"
         rows="3"
         placeholder="On 4 March at 10:15, AHU-03 stopped, leaving Level 2 (about 120 staff) without cooling for 3 hours."

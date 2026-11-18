@@ -102,6 +102,16 @@ export class RcaWorkspacePage implements OnInit {
     })).filter((group) => group.messages.length > 0);
   });
 
+  /** The chosen analysis method meets its submit checks, so the user can move on */
+  protected readonly analysisDone = computed(() => {
+    const rca = this.store.rca();
+    return (
+      !!rca &&
+      this.store.editable() &&
+      !rca.readiness.issues.some((issue) => issue.step === RcaStep.Analysis)
+    );
+  });
+
   ngOnInit(): void {
     this.store.load(this.id());
   }

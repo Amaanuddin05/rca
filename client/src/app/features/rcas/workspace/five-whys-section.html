@@ -29,6 +29,8 @@
           <label [for]="'why-a-' + i" class="text-sm font-medium">Answer</label>
           <textarea
             pTextarea
+            class="grow"
+            [autoResize]="true"
             [id]="'why-a-' + i"
             rows="2"
             [(ngModel)]="step.answer"
@@ -40,6 +42,8 @@
           <label [for]="'why-e-' + i" class="text-sm font-medium">Evidence</label>
           <textarea
             pTextarea
+            class="grow"
+            [autoResize]="true"
             [id]="'why-e-' + i"
             rows="2"
             [(ngModel)]="step.evidence"
@@ -81,6 +85,8 @@
           >
           <textarea
             pTextarea
+            class="grow"
+            [autoResize]="true"
             id="ai-why-a"
             rows="3"
             [(ngModel)]="draft.edit.answerHypothesis"
@@ -90,6 +96,8 @@
           <label for="ai-why-e" class="text-sm font-medium">Evidence to check</label>
           <textarea
             pTextarea
+            class="grow"
+            [autoResize]="true"
             id="ai-why-e"
             rows="3"
             [(ngModel)]="draft.edit.evidenceToCheck"

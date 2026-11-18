@@ -31,6 +31,7 @@
         <label for="result" class="text-sm font-medium">Verification result</label>
         <textarea
           pTextarea
+          [autoResize]="true"
           id="result"
           rows="2"
           placeholder="Recorded after the actions have had time to work"
@@ -83,13 +84,20 @@
           <label for="ai-headline" class="text-sm font-medium">Headline</label>
           <input pInputText id="ai-headline" [(ngModel)]="draft.edit.headline" />
           <label for="ai-summary" class="text-sm font-medium">Summary</label>
-          <textarea pTextarea id="ai-summary" rows="6" [(ngModel)]="draft.edit.summary"></textarea>
+          <textarea
+            pTextarea
+            [autoResize]="true"
+            id="ai-summary"
+            rows="6"
+            [(ngModel)]="draft.edit.summary"
+          ></textarea>
         </div>
       </app-ai-suggestion-card>
     }
     <label for="summary" class="sr-only">Summary</label>
     <textarea
       pTextarea
+      [autoResize]="true"
       id="summary"
       rows="6"
       [ngModel]="summary()"

@@ -52,12 +52,14 @@
                 </div>
                 <textarea
                   pTextarea
+                  [autoResize]="true"
                   rows="2"
                   [(ngModel)]="action.description"
                   aria-label="Action"
                 ></textarea>
                 <textarea
                   pTextarea
+                  [autoResize]="true"
                   rows="1"
                   [(ngModel)]="action.successCriterion"
                   aria-label="Success criterion"
@@ -197,12 +199,19 @@
       />
       <div class="flex flex-col gap-1">
         <label for="action-description" class="text-sm font-medium">Action</label>
-        <textarea pTextarea id="action-description" rows="3" [(ngModel)]="f.description"></textarea>
+        <textarea
+          pTextarea
+          [autoResize]="true"
+          id="action-description"
+          rows="3"
+          [(ngModel)]="f.description"
+        ></textarea>
       </div>
       <div class="flex flex-col gap-1">
         <label for="action-criterion" class="text-sm font-medium">Success criterion</label>
         <textarea
           pTextarea
+          [autoResize]="true"
           id="action-criterion"
           rows="2"
           placeholder="How will we know it worked?"
