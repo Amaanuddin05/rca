@@ -48,13 +48,20 @@ import { RcaWorkspaceStore } from './rca-workspace.store';
       </div>
 
       @if (suggestion(); as draft) {
+        @let keepsMethod = draft.edit.method === store.rca()?.method;
         <app-ai-suggestion-card
           heading="Method recommendation"
-          [acceptLabel]="'Use ' + methods[draft.edit.method]"
+          [acceptLabel]="keepsMethod ? 'OK' : 'Use ' + methods[draft.edit.method]"
+          [showDiscard]="!keepsMethod"
           (accept)="accept(draft)"
           (discard)="discard(draft)"
         >
           <div class="flex flex-col gap-2">
+            @if (keepsMethod) {
+              <p-message severity="success" icon="pi pi-check-circle">
+                {{ methods[draft.edit.method] }} fits this case, keep going.
+              </p-message>
+            }
             <div class="flex flex-wrap items-center gap-2">
               <p-selectbutton
                 [options]="methodOptions"
@@ -137,7 +144,10 @@ export class AnalysisSection {
       draft.edit.method !== draft.original.method,
     );
     this.suggestion.set(null);
-    this.setMethod(draft.edit.method);
+    // Saving the same method again would only show a misleading "Method changed".
+    if (draft.edit.method !== this.store.rca()?.method) {
+      this.setMethod(draft.edit.method);
+    }
   }
 
   protected discard(draft: AiDraft<MethodRecommendationSuggestionDto>): void {

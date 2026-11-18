@@ -22,13 +22,15 @@ import { Tag } from 'primeng/tag';
       <ng-content />
       <ng-template #footer>
         <div class="flex flex-wrap justify-end gap-2">
-          <p-button
-            label="Discard"
-            icon="pi pi-times"
-            severity="secondary"
-            [text]="true"
-            (onClick)="discard.emit()"
-          />
+          @if (showDiscard()) {
+            <p-button
+              label="Discard"
+              icon="pi pi-times"
+              severity="secondary"
+              [text]="true"
+              (onClick)="discard.emit()"
+            />
+          }
           <p-button
             [label]="acceptLabel()"
             icon="pi pi-check"
@@ -44,6 +46,8 @@ export class AiSuggestionCard {
   readonly heading = input.required<string>();
   readonly acceptLabel = input('Accept');
   readonly saving = input(false);
+  /** Hidden when accepting changes nothing, so a single OK is enough */
+  readonly showDiscard = input(true);
   readonly accept = output<void>();
   readonly discard = output<void>();
 }
