@@ -95,30 +95,33 @@
             <p-tabpanel value="analysis">
               <div class="flex flex-col gap-4">
                 <app-analysis-section />
-                @if (analysisDone()) {
-                  <div
-                    class="flex flex-wrap items-center justify-between gap-3 rounded-border border border-primary-200 bg-primary-50 px-4 py-3 dark:border-primary-800 dark:bg-primary-950"
-                  >
-                    <div class="flex min-w-0 flex-1 items-center gap-3">
-                      <i class="pi pi-flag text-primary"></i>
-                      <span class="text-sm"
-                        >Your analysis meets the minimum. Keep digging, or move on when you're
-                        confident in the cause.</span
-                      >
-                    </div>
-                    <p-button
-                      label="Continue to 3. Root cause"
-                      icon="pi pi-arrow-right"
-                      iconPos="right"
-                      size="small"
-                      (onClick)="activeTab.set('root-cause')"
-                    />
-                  </div>
+                @if (stepDone(steps.Analysis)) {
+                  <ng-container
+                    *ngTemplateOutlet="nextStep; context: { $implicit: nextSteps.analysis }"
+                  />
                 }
               </div>
             </p-tabpanel>
-            <p-tabpanel value="root-cause"><app-root-cause-section /></p-tabpanel>
-            <p-tabpanel value="actions"><app-actions-section /></p-tabpanel>
+            <p-tabpanel value="root-cause">
+              <div class="flex flex-col gap-4">
+                <app-root-cause-section />
+                @if (stepDone(steps.RootCause)) {
+                  <ng-container
+                    *ngTemplateOutlet="nextStep; context: { $implicit: nextSteps.rootCause }"
+                  />
+                }
+              </div>
+            </p-tabpanel>
+            <p-tabpanel value="actions">
+              <div class="flex flex-col gap-4">
+                <app-actions-section />
+                @if (stepDone(steps.Actions)) {
+                  <ng-container
+                    *ngTemplateOutlet="nextStep; context: { $implicit: nextSteps.actions }"
+                  />
+                }
+              </div>
+            </p-tabpanel>
             <p-tabpanel value="verification"><app-verification-section /></p-tabpanel>
             <p-tabpanel value="ai-log">
               @if (activeTab() === 'ai-log') {
@@ -214,3 +217,21 @@
     <p-skeleton height="24rem" />
   </div>
 }
+
+<ng-template #nextStep let-next>
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-border border border-primary-200 bg-primary-50 px-4 py-3 dark:border-primary-800 dark:bg-primary-950"
+  >
+    <div class="flex min-w-0 flex-1 items-center gap-3">
+      <i class="pi pi-flag text-primary"></i>
+      <span class="text-sm">{{ next.message }}</span>
+    </div>
+    <p-button
+      [label]="next.label"
+      icon="pi pi-arrow-right"
+      iconPos="right"
+      size="small"
+      (onClick)="activeTab.set(next.tab)"
+    />
+  </div>
+</ng-template>

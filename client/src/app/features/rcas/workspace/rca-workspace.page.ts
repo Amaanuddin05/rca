@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
@@ -32,6 +32,7 @@ const STEP_TABS: { step: RcaStep; tab: string; label: string }[] = [
   selector: 'app-rca-workspace-page',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     Button,
     Message,
@@ -102,15 +103,37 @@ export class RcaWorkspacePage implements OnInit {
     })).filter((group) => group.messages.length > 0);
   });
 
-  /** The chosen analysis method meets its submit checks, so the user can move on */
-  protected readonly analysisDone = computed(() => {
+  protected readonly steps = RcaStep;
+
+  /** Bar shown at the end of a tab once its checks pass */
+  protected readonly nextSteps = {
+    analysis: {
+      message:
+        "Your analysis meets the minimum. Keep digging, or move on when you're confident in the cause.",
+      label: 'Continue to 3. Root cause',
+      tab: 'root-cause',
+    },
+    rootCause: {
+      message:
+        'The root cause is recorded and coded. Next, plan how to fix it and stop it coming back.',
+      label: 'Continue to 4. Actions',
+      tab: 'actions',
+    },
+    actions: {
+      message:
+        "You have a corrective and a preventive action. Add more if needed, or move on to plan how you'll check they worked.",
+      label: 'Continue to 5. Verification',
+      tab: 'verification',
+    },
+  };
+
+  /** The step meets its submit checks, so the page offers to move on to the next tab */
+  protected stepDone(step: RcaStep): boolean {
     const rca = this.store.rca();
     return (
-      !!rca &&
-      this.store.editable() &&
-      !rca.readiness.issues.some((issue) => issue.step === RcaStep.Analysis)
+      !!rca && this.store.editable() && !rca.readiness.issues.some((issue) => issue.step === step)
     );
-  });
+  }
 
   ngOnInit(): void {
     this.store.load(this.id());
