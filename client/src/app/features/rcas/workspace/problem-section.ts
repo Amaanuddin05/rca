@@ -11,6 +11,7 @@ import { AiButton } from '../../../shared/ai-button';
 import { AiDraft, createAiDraft, isEdited, toDate } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 interface ProblemForm {
   problemWhat: string;
@@ -26,6 +27,7 @@ interface ProblemForm {
 @Component({
   selector: 'app-problem-section',
   imports: [
+    FieldHelp,
     FormsModule,
     Button,
     InputText,

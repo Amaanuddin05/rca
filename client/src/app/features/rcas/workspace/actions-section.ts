@@ -26,6 +26,7 @@ import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { ACTION_STATUS, ACTION_TYPE, lookup, optionsFrom } from '../../../shared/labels';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 interface ActionForm {
   id: string | null;
@@ -51,6 +52,7 @@ interface SuggestedAction {
 @Component({
   selector: 'app-actions-section',
   imports: [
+    FieldHelp,
     DatePipe,
     FormsModule,
     TableModule,

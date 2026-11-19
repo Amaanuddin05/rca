@@ -9,7 +9,9 @@
     </div>
     <div class="grid gap-4 md:grid-cols-3">
       <div class="flex flex-col gap-1 md:col-span-2">
-        <label for="criteria" class="text-sm font-medium">Verification criteria</label>
+        <label for="criteria" class="text-sm font-medium"
+          >Verification criteria <app-field-help topic="verificationCriteria"
+        /></label>
         <input
           pInputText
           id="criteria"
@@ -19,7 +21,9 @@
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label for="verify-by" class="text-sm font-medium">Verify by</label>
+        <label for="verify-by" class="text-sm font-medium"
+          >Verify by <app-field-help topic="verifyBy"
+        /></label>
         <p-datepicker
           inputId="verify-by"
           dateFormat="d M yy"
@@ -28,7 +32,9 @@
         />
       </div>
       <div class="flex flex-col gap-1 md:col-span-2">
-        <label for="result" class="text-sm font-medium">Verification result</label>
+        <label for="result" class="text-sm font-medium"
+          >Verification result <app-field-help topic="verificationResult"
+        /></label>
         <textarea
           pTextarea
           [autoResize]="true"
@@ -40,7 +46,9 @@
         ></textarea>
       </div>
       <div class="flex flex-col gap-1">
-        <label for="verified-at" class="text-sm font-medium">Verified on</label>
+        <label for="verified-at" class="text-sm font-medium"
+          >Verified on <app-field-help topic="verifiedAt"
+        /></label>
         <p-datepicker
           inputId="verified-at"
           dateFormat="d M yy"
@@ -81,9 +89,13 @@
         (discard)="discard(draft)"
       >
         <div class="flex flex-col gap-2">
-          <label for="ai-headline" class="text-sm font-medium">Headline</label>
+          <label for="ai-headline" class="text-sm font-medium"
+            >Headline <app-field-help topic="headline"
+          /></label>
           <input pInputText id="ai-headline" [(ngModel)]="draft.edit.headline" />
-          <label for="ai-summary" class="text-sm font-medium">Summary</label>
+          <label for="ai-summary" class="text-sm font-medium"
+            >Summary <app-field-help topic="summary"
+          /></label>
           <textarea
             pTextarea
             [autoResize]="true"

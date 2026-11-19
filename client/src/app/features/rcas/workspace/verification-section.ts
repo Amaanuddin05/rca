@@ -10,6 +10,7 @@ import { AiButton } from '../../../shared/ai-button';
 import { AiDraft, createAiDraft, isEdited, toDate } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 interface VerificationForm {
   verificationCriteria: string;
@@ -21,7 +22,16 @@ interface VerificationForm {
 /** Step 6: verification of effectiveness and a summary for managers. */
 @Component({
   selector: 'app-verification-section',
-  imports: [FormsModule, Button, DatePicker, InputText, Textarea, AiButton, AiSuggestionCard],
+  imports: [
+    FieldHelp,
+    FormsModule,
+    Button,
+    DatePicker,
+    InputText,
+    Textarea,
+    AiButton,
+    AiSuggestionCard,
+  ],
   templateUrl: './verification-section.html',
 })
 export class VerificationSection {

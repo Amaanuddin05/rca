@@ -66,7 +66,9 @@
                 ></textarea>
               </div>
               <div class="flex flex-col gap-1">
-                <label [for]="'ai-owner-' + i" class="text-sm font-medium">Owner</label>
+                <label [for]="'ai-owner-' + i" class="text-sm font-medium"
+                  >Owner <app-field-help topic="actionOwner"
+                /></label>
                 <p-select
                   [inputId]="'ai-owner-' + i"
                   [options]="currentUser.users()"
@@ -76,9 +78,9 @@
                 />
               </div>
               <div class="flex flex-col gap-1">
-                <label [for]="'ai-due-' + i" class="text-sm font-medium">{{
-                  action.alreadyDone ? 'Done on' : 'Due'
-                }}</label>
+                <label [for]="'ai-due-' + i" class="text-sm font-medium"
+                  >{{ action.alreadyDone ? 'Done on' : 'Due' }} <app-field-help topic="dueDate"
+                /></label>
                 <p-datepicker
                   [inputId]="'ai-due-' + i"
                   dateFormat="d M yy"
@@ -198,7 +200,9 @@
         ariaLabel="Action type"
       />
       <div class="flex flex-col gap-1">
-        <label for="action-description" class="text-sm font-medium">Action</label>
+        <label for="action-description" class="text-sm font-medium"
+          >Action <app-field-help topic="actionDescription"
+        /></label>
         <textarea
           pTextarea
           [autoResize]="true"
@@ -208,7 +212,9 @@
         ></textarea>
       </div>
       <div class="flex flex-col gap-1">
-        <label for="action-criterion" class="text-sm font-medium">Success criterion</label>
+        <label for="action-criterion" class="text-sm font-medium"
+          >Success criterion <app-field-help topic="successCriterion"
+        /></label>
         <textarea
           pTextarea
           [autoResize]="true"
@@ -220,7 +226,9 @@
       </div>
       <div class="grid gap-3 md:grid-cols-3">
         <div class="flex flex-col gap-1">
-          <label for="action-owner" class="text-sm font-medium">Owner</label>
+          <label for="action-owner" class="text-sm font-medium"
+            >Owner <app-field-help topic="actionOwner"
+          /></label>
           <p-select
             inputId="action-owner"
             [options]="currentUser.users()"
@@ -231,11 +239,15 @@
           />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="action-due" class="text-sm font-medium">Due date</label>
+          <label for="action-due" class="text-sm font-medium"
+            >Due date <app-field-help topic="dueDate"
+          /></label>
           <p-datepicker inputId="action-due" dateFormat="d M yy" [(ngModel)]="f.dueDate" />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="action-status" class="text-sm font-medium">Status</label>
+          <label for="action-status" class="text-sm font-medium"
+            >Status <app-field-help topic="actionStatus"
+          /></label>
           <p-select
             inputId="action-status"
             [options]="statusOptions"

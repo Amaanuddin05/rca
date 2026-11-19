@@ -20,7 +20,9 @@
     >
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <label for="ai-what" class="text-sm font-medium">What</label>
+          <label for="ai-what" class="text-sm font-medium"
+            >What <app-field-help topic="problemWhat"
+          /></label>
           <textarea
             pTextarea
             class="grow"
@@ -31,7 +33,9 @@
           ></textarea>
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-impact" class="text-sm font-medium">Impact</label>
+          <label for="ai-impact" class="text-sm font-medium"
+            >Impact <app-field-help topic="impact"
+          /></label>
           <textarea
             pTextarea
             class="grow"
@@ -42,11 +46,15 @@
           ></textarea>
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-where" class="text-sm font-medium">Where</label>
+          <label for="ai-where" class="text-sm font-medium"
+            >Where <app-field-help topic="where"
+          /></label>
           <input pInputText id="ai-where" [(ngModel)]="draft.edit.where" />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-when" class="text-sm font-medium">When</label>
+          <label for="ai-when" class="text-sm font-medium"
+            >When <app-field-help topic="when"
+          /></label>
           <p-datepicker
             inputId="ai-when"
             [showTime]="true"
@@ -57,15 +65,21 @@
           />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-people" class="text-sm font-medium">People affected</label>
+          <label for="ai-people" class="text-sm font-medium"
+            >People affected <app-field-help topic="people"
+          /></label>
           <p-inputnumber inputId="ai-people" [(ngModel)]="draft.edit.peopleAffected" [min]="0" />
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-downtime" class="text-sm font-medium">Downtime (minutes)</label>
+          <label for="ai-downtime" class="text-sm font-medium"
+            >Downtime (minutes) <app-field-help topic="downtime"
+          /></label>
           <p-inputnumber inputId="ai-downtime" [(ngModel)]="draft.edit.downtimeMinutes" [min]="0" />
         </div>
         <div class="flex flex-col gap-1 md:col-span-2">
-          <label for="ai-statement" class="text-sm font-medium">Problem statement</label>
+          <label for="ai-statement" class="text-sm font-medium"
+            >Problem statement <app-field-help topic="problemStatement"
+          /></label>
           <textarea
             pTextarea
             [autoResize]="true"
@@ -80,7 +94,9 @@
 
   <div class="grid gap-4 md:grid-cols-2">
     <div class="flex flex-col gap-1">
-      <label for="what" class="text-sm font-medium">What happened</label>
+      <label for="what" class="text-sm font-medium"
+        >What happened <app-field-help topic="problemWhat"
+      /></label>
       <textarea
         pTextarea
         class="grow"
@@ -92,7 +108,9 @@
       ></textarea>
     </div>
     <div class="flex flex-col gap-1">
-      <label for="impact" class="text-sm font-medium">Impact</label>
+      <label for="impact" class="text-sm font-medium"
+        >Impact <app-field-help topic="impact"
+      /></label>
       <textarea
         pTextarea
         class="grow"
@@ -104,7 +122,7 @@
       ></textarea>
     </div>
     <div class="flex flex-col gap-1">
-      <label for="where" class="text-sm font-medium">Where</label>
+      <label for="where" class="text-sm font-medium">Where <app-field-help topic="where" /></label>
       <input
         pInputText
         id="where"
@@ -113,7 +131,9 @@
       />
     </div>
     <div class="flex flex-col gap-1">
-      <label for="when" class="text-sm font-medium">When it started</label>
+      <label for="when" class="text-sm font-medium"
+        >When it started <app-field-help topic="when"
+      /></label>
       <p-datepicker
         inputId="when"
         [showTime]="true"
@@ -124,7 +144,9 @@
       />
     </div>
     <div class="flex flex-col gap-1">
-      <label for="people" class="text-sm font-medium">People affected</label>
+      <label for="people" class="text-sm font-medium"
+        >People affected <app-field-help topic="people"
+      /></label>
       <p-inputnumber
         inputId="people"
         [(ngModel)]="form().peopleAffected"
@@ -133,7 +155,9 @@
       />
     </div>
     <div class="flex flex-col gap-1">
-      <label for="downtime" class="text-sm font-medium">Downtime (minutes)</label>
+      <label for="downtime" class="text-sm font-medium"
+        >Downtime (minutes) <app-field-help topic="downtime"
+      /></label>
       <p-inputnumber
         inputId="downtime"
         [(ngModel)]="form().downtimeMinutes"
@@ -142,7 +166,9 @@
       />
     </div>
     <div class="flex flex-col gap-1 md:col-span-2">
-      <label for="statement" class="text-sm font-medium">Problem statement</label>
+      <label for="statement" class="text-sm font-medium"
+        >Problem statement <app-field-help topic="problemStatement"
+      /></label>
       <textarea
         pTextarea
         [autoResize]="true"

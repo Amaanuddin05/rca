@@ -27,6 +27,7 @@ import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { FAULT_TREE_NODE_TYPE } from '../../../shared/labels';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 interface NodeForm {
   id: string | null;
@@ -46,6 +47,7 @@ type SelectableEvents = Omit<FaultTreeEventsSuggestionDto, 'events'> & {
 @Component({
   selector: 'app-fault-tree-section',
   imports: [
+    FieldHelp,
     FormsModule,
     PrimeTemplate,
     OrganizationChart,

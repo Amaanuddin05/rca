@@ -16,7 +16,9 @@
       </div>
       <div class="grid flex-1 gap-2 md:grid-cols-2">
         <div class="flex flex-col gap-1 md:col-span-2">
-          <label [for]="'why-q-' + i" class="text-sm font-medium">Question</label>
+          <label [for]="'why-q-' + i" class="text-sm font-medium"
+            >Question <app-field-help topic="whyQuestion"
+          /></label>
           <input
             pInputText
             [id]="'why-q-' + i"
@@ -26,7 +28,9 @@
           />
         </div>
         <div class="flex flex-col gap-1">
-          <label [for]="'why-a-' + i" class="text-sm font-medium">Answer</label>
+          <label [for]="'why-a-' + i" class="text-sm font-medium"
+            >Answer <app-field-help topic="whyAnswer"
+          /></label>
           <textarea
             pTextarea
             class="grow"
@@ -39,7 +43,9 @@
           ></textarea>
         </div>
         <div class="flex flex-col gap-1">
-          <label [for]="'why-e-' + i" class="text-sm font-medium">Evidence</label>
+          <label [for]="'why-e-' + i" class="text-sm font-medium"
+            >Evidence <app-field-help topic="evidence"
+          /></label>
           <textarea
             pTextarea
             class="grow"
@@ -76,7 +82,9 @@
     >
       <div class="grid gap-3 md:grid-cols-2">
         <div class="flex flex-col gap-1 md:col-span-2">
-          <label for="ai-why-q" class="text-sm font-medium">Question</label>
+          <label for="ai-why-q" class="text-sm font-medium"
+            >Question <app-field-help topic="whyQuestion"
+          /></label>
           <input pInputText id="ai-why-q" [(ngModel)]="draft.edit.question" />
         </div>
         <div class="flex flex-col gap-1">
@@ -93,7 +101,9 @@
           ></textarea>
         </div>
         <div class="flex flex-col gap-1">
-          <label for="ai-why-e" class="text-sm font-medium">Evidence to check</label>
+          <label for="ai-why-e" class="text-sm font-medium"
+            >Evidence to check <app-field-help topic="aiWhyAnswer"
+          /></label>
           <textarea
             pTextarea
             class="grow"

@@ -21,6 +21,7 @@ import {
   isImageAttachment,
 } from '../../../shared/attachments';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 /** File extensions offered in the file picker for each accepted type */
 const EXTENSIONS: Record<string, string> = {
@@ -33,7 +34,7 @@ const EXTENSIONS: Record<string, string> = {
 /** Step 2: evidence and timeline of events, with photos and PDFs stored in Cloudflare R2. */
 @Component({
   selector: 'app-timeline-section',
-  imports: [DatePipe, FormsModule, Button, DatePicker, FileUpload, InputText, Timeline],
+  imports: [FieldHelp, DatePipe, FormsModule, Button, DatePicker, FileUpload, InputText, Timeline],
   template: `
     <div class="flex flex-col gap-4">
       <div>
@@ -147,7 +148,9 @@ const EXTENSIONS: Record<string, string> = {
       @if (store.editable()) {
         <div class="grid items-end gap-3 md:grid-cols-[14rem_1fr_14rem_auto]">
           <div class="flex flex-col gap-1">
-            <label for="event-time" class="text-sm font-medium">When</label>
+            <label for="event-time" class="text-sm font-medium"
+              >When <app-field-help topic="eventTime"
+            /></label>
             <p-datepicker
               inputId="event-time"
               [showTime]="true"
@@ -157,11 +160,15 @@ const EXTENSIONS: Record<string, string> = {
             />
           </div>
           <div class="flex flex-col gap-1">
-            <label for="event-description" class="text-sm font-medium">What happened</label>
+            <label for="event-description" class="text-sm font-medium"
+              >What happened <app-field-help topic="eventDescription"
+            /></label>
             <input pInputText id="event-description" [(ngModel)]="description" />
           </div>
           <div class="flex flex-col gap-1">
-            <label for="event-source" class="text-sm font-medium">Evidence source</label>
+            <label for="event-source" class="text-sm font-medium"
+              >Evidence source <app-field-help topic="eventSource"
+            /></label>
             <input
               pInputText
               id="event-source"

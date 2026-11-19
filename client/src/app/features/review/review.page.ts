@@ -34,6 +34,7 @@ import {
   RCA_STATUS,
   lookup,
 } from '../../shared/labels';
+import { FieldHelp } from '../../shared/field-help';
 
 /**
  * Independent review: the full RCA read-only, an AI quality check on the
@@ -42,6 +43,7 @@ import {
 @Component({
   selector: 'app-review-page',
   imports: [
+    FieldHelp,
     DatePipe,
     FormsModule,
     RouterLink,

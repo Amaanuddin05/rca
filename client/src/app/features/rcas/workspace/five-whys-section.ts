@@ -16,6 +16,7 @@ import { AiButton } from '../../../shared/ai-button';
 import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 interface EditableWhy {
   question: string;
@@ -26,7 +27,17 @@ interface EditableWhy {
 /** 5 Whys: ask why until a fixable process cause is reached. */
 @Component({
   selector: 'app-five-whys-section',
-  imports: [FormsModule, Button, InputText, Textarea, Tag, Message, AiButton, AiSuggestionCard],
+  imports: [
+    FieldHelp,
+    FormsModule,
+    Button,
+    InputText,
+    Textarea,
+    Tag,
+    Message,
+    AiButton,
+    AiSuggestionCard,
+  ],
   templateUrl: './five-whys-section.html',
 })
 export class FiveWhysSection {

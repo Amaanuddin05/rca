@@ -20,6 +20,7 @@ import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { AI_LEVEL, FISHBONE_CATEGORY } from '../../../shared/labels';
 import { FishboneCategoryCard } from './fishbone-category-card';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { FieldHelp } from '../../../shared/field-help';
 
 type SelectableSuggestion = FishboneCauseSuggestionDto & { selected: boolean };
 
@@ -34,6 +35,7 @@ const BOTTOM_ROW = [
 @Component({
   selector: 'app-fishbone-section',
   imports: [
+    FieldHelp,
     FormsModule,
     Button,
     Checkbox,
