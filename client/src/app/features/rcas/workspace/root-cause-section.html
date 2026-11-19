@@ -1,4 +1,20 @@
 <div class="flex flex-col gap-6">
+  <ng-template #codeValue let-code>
+    <div class="flex min-w-0 items-center gap-2">
+      <p-tag [value]="code.code" severity="secondary" />
+      <span class="truncate">{{ code.label }}</span>
+    </div>
+  </ng-template>
+  <ng-template #codeOption let-code>
+    <div class="flex flex-col gap-1 whitespace-normal">
+      <div class="flex items-center gap-2">
+        <p-tag [value]="code.code" severity="secondary" />
+        <span class="font-medium">{{ code.label }}</span>
+      </div>
+      <small class="text-muted-color">{{ code.description }}</small>
+    </div>
+  </ng-template>
+
   <section class="flex flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -9,14 +25,18 @@
         </p>
       </div>
       @if (store.editable()) {
-        <app-ai-button label="Suggest failure codes" [loading]="askingCodes()" (ask)="askCodes()" />
+        <app-ai-button
+          label="Suggest 6M category and codes"
+          [loading]="askingCodes()"
+          (ask)="askCodes()"
+        />
       }
     </div>
 
     @if (codeSuggestion(); as suggestion) {
       <app-ai-suggestion-card
-        heading="ISO 14224 failure coding"
-        acceptLabel="Use these codes"
+        heading="6M category and ISO 14224 failure codes"
+        acceptLabel="Use these"
         (accept)="acceptCodes(suggestion.draft)"
         (discard)="discardCodes(suggestion.draft)"
       >
@@ -26,47 +46,63 @@
             [severity]="levels[suggestion.detail.confidence]"
           />
         </div>
-        <div class="grid gap-3 md:grid-cols-3">
+        <div class="grid gap-3 md:grid-cols-2">
           <div class="flex flex-col gap-1">
-            <label for="ai-mode" class="text-sm font-medium">Failure mode</label>
+            <label for="ai-category" class="text-sm font-medium"
+              >6M category <app-field-help topic="category"
+            /></label>
             <p-select
-              inputId="ai-mode"
-              [options]="store.codesByType().modes"
+              inputId="ai-category"
+              [options]="categoryOptions"
               optionLabel="label"
-              optionValue="id"
-              [(ngModel)]="suggestion.draft.edit.failureModeId"
+              optionValue="value"
+              [(ngModel)]="suggestion.draft.edit.rootCauseCategory"
+              class="w-full"
             />
-            <small class="text-muted-color">{{ suggestion.detail.failureMode.reason }}</small>
+            <small class="text-muted-color">{{ suggestion.detail.rootCauseCategory.reason }}</small>
           </div>
-          <div class="flex flex-col gap-1">
-            <label for="ai-mechanism" class="text-sm font-medium">Failure mechanism</label>
-            <p-select
-              inputId="ai-mechanism"
-              [options]="store.codesByType().mechanisms"
-              optionLabel="label"
-              optionValue="id"
-              [(ngModel)]="suggestion.draft.edit.failureMechanismId"
-            />
-            <small class="text-muted-color">{{ suggestion.detail.failureMechanism.reason }}</small>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label for="ai-cause" class="text-sm font-medium">Failure cause</label>
-            <p-select
-              inputId="ai-cause"
-              [options]="store.codesByType().causes"
-              optionLabel="label"
-              optionValue="id"
-              [(ngModel)]="suggestion.draft.edit.failureCauseId"
-            />
-            <small class="text-muted-color">{{ suggestion.detail.failureCause.reason }}</small>
-          </div>
+          @for (field of codeFields(); track field.key) {
+            <div class="flex flex-col gap-1">
+              <label [for]="'ai-' + field.key" class="text-sm font-medium"
+                >{{ field.label }} <app-field-help [topic]="field.help"
+              /></label>
+              <p-select
+                [inputId]="'ai-' + field.key"
+                [options]="field.options"
+                optionLabel="label"
+                optionValue="id"
+                [filter]="true"
+                filterBy="code,label"
+                [(ngModel)]="suggestion.draft.edit[field.key]"
+                class="w-full"
+              >
+                <ng-template #selectedItem let-code>
+                  <ng-container *ngTemplateOutlet="codeValue; context: { $implicit: code }" />
+                </ng-template>
+                <ng-template #item let-code>
+                  <ng-container *ngTemplateOutlet="codeOption; context: { $implicit: code }" />
+                </ng-template>
+              </p-select>
+              <small class="text-muted-color">{{
+                suggestion.detail[field.reasonKey].reason
+              }}</small>
+            </div>
+          }
         </div>
       </app-ai-suggestion-card>
     }
 
+    @if (prefill(); as from) {
+      <p-message severity="info" icon="pi pi-info-circle">
+        Pre-filled from {{ from.source }}. Edit it into a clear statement of the gap, then save.
+      </p-message>
+    }
+
     <div class="grid gap-4 md:grid-cols-3">
       <div class="flex flex-col gap-1 md:col-span-2">
-        <label for="root-cause" class="text-sm font-medium">Root cause</label>
+        <label for="root-cause" class="text-sm font-medium"
+          >Root cause <app-field-help topic="rootCause"
+        /></label>
         <textarea
           pTextarea
           [autoResize]="true"
@@ -75,10 +111,13 @@
           placeholder="e.g. The planned maintenance checklist for AHUs is incomplete because templates are not reviewed against manufacturer requirements."
           [(ngModel)]="form().rootCause"
           [disabled]="!store.editable()"
+          class="grow"
         ></textarea>
       </div>
       <div class="flex flex-col gap-1">
-        <label for="category" class="text-sm font-medium">6M category</label>
+        <label for="category" class="text-sm font-medium"
+          >6M category (main) <app-field-help topic="category"
+        /></label>
         <p-select
           inputId="category"
           [options]="categoryOptions"
@@ -87,59 +126,50 @@
           placeholder="Select category"
           [(ngModel)]="form().rootCauseCategory"
           [disabled]="!store.editable()"
+          class="w-full"
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="mode" class="text-sm font-medium">Failure mode</label>
-        <p-select
-          inputId="mode"
-          [options]="store.codesByType().modes"
-          optionLabel="label"
-          optionValue="id"
-          placeholder="How the failure showed"
-          [(ngModel)]="form().failureModeId"
-          [disabled]="!store.editable()"
-          [showClear]="true"
-        >
-          <ng-template #item let-code
-            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
+        @if (contributingCategories().length > 0) {
+          <small class="text-muted-color">
+            Your fishbone marks root causes under
+            @for (category of contributingCategories(); track category; let last = $last) {
+              {{ categories[category].label }}{{ last ? '.' : ', ' }}
+            }
+            Pick the one the actions mainly fix; the others stay on the fishbone as contributing
+            causes.
+          </small>
+        } @else {
+          <small class="text-muted-color"
+            >The part of the system that failed: method, people, machine…</small
           >
-        </p-select>
+        }
       </div>
-      <div class="flex flex-col gap-1">
-        <label for="mechanism" class="text-sm font-medium">Failure mechanism</label>
-        <p-select
-          inputId="mechanism"
-          [options]="store.codesByType().mechanisms"
-          optionLabel="label"
-          optionValue="id"
-          placeholder="What physically happened"
-          [(ngModel)]="form().failureMechanismId"
-          [disabled]="!store.editable()"
-          [showClear]="true"
-        >
-          <ng-template #item let-code
-            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
+      @for (field of codeFields(); track field.key) {
+        <div class="flex flex-col gap-1">
+          <label [for]="field.key" class="text-sm font-medium"
+            >{{ field.label }} <app-field-help [topic]="field.help"
+          /></label>
+          <p-select
+            [inputId]="field.key"
+            [options]="field.options"
+            optionLabel="label"
+            optionValue="id"
+            [filter]="true"
+            filterBy="code,label"
+            [placeholder]="field.hint"
+            [(ngModel)]="form()[field.key]"
+            [disabled]="!store.editable()"
+            [showClear]="true"
+            class="w-full"
           >
-        </p-select>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="cause" class="text-sm font-medium">Failure cause</label>
-        <p-select
-          inputId="cause"
-          [options]="store.codesByType().causes"
-          optionLabel="label"
-          optionValue="id"
-          placeholder="Why it was allowed to happen"
-          [(ngModel)]="form().failureCauseId"
-          [disabled]="!store.editable()"
-          [showClear]="true"
-        >
-          <ng-template #item let-code
-            ><span class="font-mono text-sm">{{ code.code }}</span> {{ code.label }}</ng-template
-          >
-        </p-select>
-      </div>
+            <ng-template #selectedItem let-code>
+              <ng-container *ngTemplateOutlet="codeValue; context: { $implicit: code }" />
+            </ng-template>
+            <ng-template #item let-code>
+              <ng-container *ngTemplateOutlet="codeOption; context: { $implicit: code }" />
+            </ng-template>
+          </p-select>
+        </div>
+      }
     </div>
     @if (store.editable()) {
       <div class="flex justify-end">

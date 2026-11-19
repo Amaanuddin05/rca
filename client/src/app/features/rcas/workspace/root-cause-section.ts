@@ -1,12 +1,15 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
+import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import {
   AiAssistantService,
+  FailureCodeDto,
   FailureCodesSuggestionDto,
   FishboneCategory,
   SimilarCaseDto,
@@ -17,6 +20,8 @@ import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { AI_LEVEL, FISHBONE_CATEGORY, RCA_STATUS, optionsFrom } from '../../../shared/labels';
 import { RcaWorkspaceStore } from './rca-workspace.store';
+import { rootCauseFromAnalysis } from './root-cause-prefill';
+import { FieldHelp, FieldHelpTopic } from '../../../shared/field-help';
 
 interface RootCauseForm {
   rootCause: string;
@@ -26,17 +31,42 @@ interface RootCauseForm {
   failureCauseId: string | null;
 }
 
-/** Selected code ids while the user reviews the AI's coding suggestion. */
+/** Category and code ids while the user reviews the AI's coding suggestion. */
 interface CodeChoice {
+  rootCauseCategory: FishboneCategory;
   failureModeId: string;
   failureMechanismId: string;
   failureCauseId: string;
 }
 
+type CodeKey = 'failureModeId' | 'failureMechanismId' | 'failureCauseId';
+
+/** One ISO 14224 code field: where it is stored and where the AI's reason is */
+interface CodeField {
+  key: CodeKey;
+  reasonKey: 'failureMode' | 'failureMechanism' | 'failureCause';
+  label: string;
+  hint: string;
+  options: FailureCodeDto[];
+  help: FieldHelpTopic;
+}
+
 /** Step 4: confirmed root cause, 6M category and ISO 14224 failure codes. */
 @Component({
   selector: 'app-root-cause-section',
-  imports: [FormsModule, RouterLink, Button, Select, Tag, Textarea, AiButton, AiSuggestionCard],
+  imports: [
+    FieldHelp,
+    NgTemplateOutlet,
+    FormsModule,
+    RouterLink,
+    Button,
+    Message,
+    Select,
+    Tag,
+    Textarea,
+    AiButton,
+    AiSuggestionCard,
+  ],
   templateUrl: './root-cause-section.html',
 })
 export class RootCauseSection {
@@ -45,14 +75,61 @@ export class RootCauseSection {
   private readonly aiStatus = inject(AiStatusStore);
 
   protected readonly categoryOptions = optionsFrom(FISHBONE_CATEGORY);
+  protected readonly categories = FISHBONE_CATEGORY;
+
+  /** Root cause offered from the analysis while none has been saved yet */
+  protected readonly prefill = computed(() => {
+    const rca = this.store.rca();
+    if (!rca || !this.store.editable() || rca.rootCause?.trim()) return null;
+    return rootCauseFromAnalysis(rca);
+  });
+
+  /** Fishbone root causes in more than one 6M category: the user picks the main one */
+  protected readonly contributingCategories = computed(() => {
+    const rca = this.store.rca();
+    const categories = rca ? (rootCauseFromAnalysis(rca)?.categories ?? []) : [];
+    return categories.length > 1 ? categories : [];
+  });
+
+  protected readonly codeFields = computed<CodeField[]>(() => {
+    const codes = this.store.codesByType();
+    return [
+      {
+        key: 'failureModeId',
+        reasonKey: 'failureMode',
+        label: 'Failure mode',
+        hint: 'How the failure showed',
+        options: codes.modes,
+        help: 'failureMode',
+      },
+      {
+        key: 'failureMechanismId',
+        reasonKey: 'failureMechanism',
+        label: 'Failure mechanism',
+        hint: 'What physically happened',
+        options: codes.mechanisms,
+        help: 'failureMechanism',
+      },
+      {
+        key: 'failureCauseId',
+        reasonKey: 'failureCause',
+        label: 'Failure cause',
+        hint: 'Why it was allowed to happen',
+        options: codes.causes,
+        help: 'failureCause',
+      },
+    ];
+  });
   protected readonly levels = AI_LEVEL;
   protected readonly rcaStatus = RCA_STATUS;
 
   protected readonly form = linkedSignal<RootCauseForm>(() => {
     const rca = this.store.rca();
+    const prefill = this.prefill();
     return {
-      rootCause: rca?.rootCause ?? '',
-      rootCauseCategory: rca?.rootCauseCategory ?? null,
+      // prefill is only set while no root cause has been saved
+      rootCause: prefill?.rootCause ?? rca?.rootCause ?? '',
+      rootCauseCategory: rca?.rootCauseCategory ?? prefill?.category ?? null,
       failureModeId: rca?.failureMode?.id ?? null,
       failureMechanismId: rca?.failureMechanism?.id ?? null,
       failureCauseId: rca?.failureCause?.id ?? null,
@@ -93,6 +170,7 @@ export class RootCauseSection {
     this.aiApi.suggestFailureCodes({ id: this.store.requireId() }).subscribe({
       next: ({ interactionId, suggestion }) => {
         const choice: CodeChoice = {
+          rootCauseCategory: suggestion.rootCauseCategory.category,
           failureModeId: suggestion.failureMode.code.id,
           failureMechanismId: suggestion.failureMechanism.code.id,
           failureCauseId: suggestion.failureCause.code.id,

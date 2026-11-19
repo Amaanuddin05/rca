@@ -171,6 +171,10 @@ export class AiAssistService {
     return {
       interactionId,
       suggestion: {
+        rootCauseCategory: {
+          category: output.rootCauseCategory,
+          reason: output.rootCauseCategoryReason,
+        },
         failureMode: {
           code: find(FailureCodeType.MODE, output.failureModeCode),
           reason: output.failureModeReason,

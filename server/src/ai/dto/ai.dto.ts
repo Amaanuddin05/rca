@@ -124,7 +124,15 @@ export class SuggestedFailureCodeDto {
   reason!: string;
 }
 
+/** Main 6M category of the confirmed root cause */
+export class SuggestedCategoryDto {
+  @ApiProperty({ enum: FishboneCategory, enumName: 'FishboneCategory' })
+  category!: FishboneCategory;
+  reason!: string;
+}
+
 export class FailureCodesSuggestionDto {
+  rootCauseCategory!: SuggestedCategoryDto;
   failureMode!: SuggestedFailureCodeDto;
   failureMechanism!: SuggestedFailureCodeDto;
   failureCause!: SuggestedFailureCodeDto;

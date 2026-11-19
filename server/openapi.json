@@ -3807,6 +3807,25 @@
           "suggestion"
         ]
       },
+      "SuggestedCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FishboneCategory"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "reason"
+        ]
+      },
       "SuggestedFailureCodeDto": {
         "type": "object",
         "properties": {
@@ -3832,6 +3851,9 @@
               }
             ]
           },
+          "rootCauseCategory": {
+            "$ref": "#/components/schemas/SuggestedCategoryDto"
+          },
           "failureMode": {
             "$ref": "#/components/schemas/SuggestedFailureCodeDto"
           },
@@ -3844,6 +3866,7 @@
         },
         "required": [
           "confidence",
+          "rootCauseCategory",
           "failureMode",
           "failureMechanism",
           "failureCause"
