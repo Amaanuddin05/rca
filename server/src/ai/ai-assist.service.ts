@@ -12,6 +12,8 @@ import {
   ActionsResponseDto,
   FailureCodesResponseDto,
   FaultTreeEventsResponseDto,
+  FieldAssistRequestDto,
+  FieldAssistResponseDto,
   FishboneCausesResponseDto,
   ManagerSummaryResponseDto,
   MethodRecommendationResponseDto,
@@ -20,6 +22,8 @@ import {
   QualityCheckResponseDto,
   SimilarCasesResponseDto,
 } from './dto/ai.dto';
+import { FIELD_PROPERTY, fieldAssistBlock, withProblemDraft } from './field-assist';
+import { fieldAssistPrompt, fieldAssistSchema } from './prompts/field-assist.prompt';
 import { actionsPrompt, buildActionsSchema } from './prompts/actions.prompt';
 import { buildFailureCodesSchema, failureCodesPrompt } from './prompts/failure-codes.prompt';
 import {
@@ -81,6 +85,18 @@ export class AiAssistService {
       rcaId,
     });
     return { interactionId, suggestion: output };
+  }
+
+  /** Writes one Problem tab box from the other boxes, including values not saved yet. */
+  async fieldAssist(rcaId: string, dto: FieldAssistRequestDto): Promise<FieldAssistResponseDto> {
+    const rca = withProblemDraft(await this.rcaService.get(rcaId), dto.draft);
+    const { interactionId, output } = await this.ai.run({
+      prompt: fieldAssistPrompt,
+      schema: fieldAssistSchema,
+      userMessage: `${formatRcaContext(rca, this.context())}\n\n${fieldAssistBlock(dto.field, rca[FIELD_PROPERTY[dto.field]])}`,
+      rcaId,
+    });
+    return { interactionId, suggestion: { text: output.text.trim() } };
   }
 
   async methodRecommendation(rcaId: string): Promise<MethodRecommendationResponseDto> {

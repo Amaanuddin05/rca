@@ -97,29 +97,49 @@
       <label for="what" class="text-sm font-medium"
         >What happened <app-field-help topic="problemWhat"
       /></label>
-      <textarea
-        pTextarea
-        class="grow"
-        [autoResize]="true"
-        id="what"
-        rows="3"
-        [(ngModel)]="form().problemWhat"
-        [disabled]="!store.editable()"
-      ></textarea>
+      <div class="relative flex grow flex-col">
+        <textarea
+          pTextarea
+          class="grow pr-10"
+          [autoResize]="true"
+          id="what"
+          rows="3"
+          [(ngModel)]="form().problemWhat"
+          [disabled]="!store.editable()"
+        ></textarea>
+        @if (store.editable()) {
+          <app-ai-fill-button
+            field="What happened"
+            [loading]="filling() === fields.ProblemWhat"
+            [disabled]="filling() !== null"
+            (fill)="fillField(fields.ProblemWhat)"
+          />
+        }
+      </div>
     </div>
     <div class="flex flex-col gap-1">
       <label for="impact" class="text-sm font-medium"
         >Impact <app-field-help topic="impact"
       /></label>
-      <textarea
-        pTextarea
-        class="grow"
-        [autoResize]="true"
-        id="impact"
-        rows="3"
-        [(ngModel)]="form().impact"
-        [disabled]="!store.editable()"
-      ></textarea>
+      <div class="relative flex grow flex-col">
+        <textarea
+          pTextarea
+          class="grow pr-10"
+          [autoResize]="true"
+          id="impact"
+          rows="3"
+          [(ngModel)]="form().impact"
+          [disabled]="!store.editable()"
+        ></textarea>
+        @if (store.editable()) {
+          <app-ai-fill-button
+            field="Impact"
+            [loading]="filling() === fields.Impact"
+            [disabled]="filling() !== null"
+            (fill)="fillField(fields.Impact)"
+          />
+        }
+      </div>
     </div>
     <div class="flex flex-col gap-1">
       <label for="where" class="text-sm font-medium">Where <app-field-help topic="where" /></label>
@@ -169,15 +189,26 @@
       <label for="statement" class="text-sm font-medium"
         >Problem statement <app-field-help topic="problemStatement"
       /></label>
-      <textarea
-        pTextarea
-        [autoResize]="true"
-        id="statement"
-        rows="3"
-        placeholder="On 4 March at 10:15, AHU-03 stopped, leaving Level 2 (about 120 staff) without cooling for 3 hours."
-        [(ngModel)]="form().problemStatement"
-        [disabled]="!store.editable()"
-      ></textarea>
+      <div class="relative flex flex-col">
+        <textarea
+          pTextarea
+          class="pr-10"
+          [autoResize]="true"
+          id="statement"
+          rows="3"
+          placeholder="On 4 March at 10:15, AHU-03 stopped, leaving Level 2 (about 120 staff) without cooling for 3 hours."
+          [(ngModel)]="form().problemStatement"
+          [disabled]="!store.editable()"
+        ></textarea>
+        @if (store.editable()) {
+          <app-ai-fill-button
+            field="Problem statement"
+            [loading]="filling() === fields.ProblemStatement"
+            [disabled]="filling() !== null"
+            (fill)="fillField(fields.ProblemStatement)"
+          />
+        }
+      </div>
     </div>
   </div>
 

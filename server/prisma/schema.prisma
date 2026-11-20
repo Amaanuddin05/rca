@@ -103,6 +103,7 @@ enum AiFeature {
   SIMILAR_CASES
   QUALITY_CHECK
   MANAGER_SUMMARY
+  FIELD_ASSIST
 }
 
 enum AiOutcome {

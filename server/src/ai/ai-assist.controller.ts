@@ -6,6 +6,8 @@ import {
   FailureCodesResponseDto,
   FaultTreeEventsRequestDto,
   FaultTreeEventsResponseDto,
+  FieldAssistRequestDto,
+  FieldAssistResponseDto,
   FishboneCausesResponseDto,
   ManagerSummaryResponseDto,
   MethodRecommendationResponseDto,
@@ -30,6 +32,16 @@ export class AiAssistController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ProblemStatementResponseDto> {
     return this.assist.problemStatement(id);
+  }
+
+  /** Writes only the requested Problem tab box, using the other boxes as they are on screen */
+  @Post('field')
+  @HttpCode(HttpStatus.OK)
+  suggestFieldText(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FieldAssistRequestDto,
+  ): Promise<FieldAssistResponseDto> {
+    return this.assist.fieldAssist(id, dto);
   }
 
   @Post('method')

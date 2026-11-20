@@ -1329,6 +1329,47 @@
         ]
       }
     },
+    "/api/rcas/{id}/ai/field": {
+      "post": {
+        "operationId": "suggestFieldText",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldAssistRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldAssistResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Writes only the requested Problem tab box, using the other boxes as they are on screen",
+        "tags": [
+          "ai-assistant"
+        ]
+      }
+    },
     "/api/rcas/{id}/ai/method": {
       "post": {
         "operationId": "suggestMethod",
@@ -3573,6 +3614,102 @@
           },
           "suggestion": {
             "$ref": "#/components/schemas/ProblemStatementSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "suggestion"
+        ]
+      },
+      "AssistField": {
+        "type": "string",
+        "enum": [
+          "PROBLEM_WHAT",
+          "IMPACT",
+          "PROBLEM_STATEMENT"
+        ],
+        "description": "The one text box to write"
+      },
+      "ProblemDraftDto": {
+        "type": "object",
+        "properties": {
+          "problemWhat": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "problemWhere": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "impact": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          },
+          "peopleAffected": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "downtimeMinutes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "problemStatement": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 4000
+          }
+        }
+      },
+      "FieldAssistRequestDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "description": "The one text box to write",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistField"
+              }
+            ]
+          },
+          "draft": {
+            "$ref": "#/components/schemas/ProblemDraftDto"
+          }
+        },
+        "required": [
+          "field",
+          "draft"
+        ]
+      },
+      "FieldAssistSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text for the requested box only"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "FieldAssistResponseDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/FieldAssistSuggestionDto"
           }
         },
         "required": [

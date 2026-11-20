@@ -1,5 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsUUID } from 'class-validator';
+import { ApiProperty, PickType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsUUID, ValidateNested } from 'class-validator';
+import { UpdateRcaDto } from '../../rca/dto/rca-input.dto';
+import { ASSIST_FIELDS, type AssistField } from '../prompts/field-assist.prompt';
 import {
   ActionType,
   AiOutcome,
@@ -41,6 +44,38 @@ export class FaultTreeEventsRequestDto {
   /** Event of the fault tree to develop further */
   @IsUUID()
   parentNodeId!: string;
+}
+
+/** The Problem tab as the user currently has it, including edits not saved yet */
+export class ProblemDraftDto extends PickType(UpdateRcaDto, [
+  'problemWhat',
+  'problemWhere',
+  'occurredAt',
+  'impact',
+  'peopleAffected',
+  'downtimeMinutes',
+  'problemStatement',
+] as const) {}
+
+export class FieldAssistRequestDto {
+  /** The one text box to write */
+  @ApiProperty({ enum: ASSIST_FIELDS, enumName: 'AssistField' })
+  @IsIn(ASSIST_FIELDS)
+  field!: AssistField;
+
+  @ValidateNested()
+  @Type(() => ProblemDraftDto)
+  draft!: ProblemDraftDto;
+}
+
+export class FieldAssistSuggestionDto {
+  /** Text for the requested box only */
+  text!: string;
+}
+
+export class FieldAssistResponseDto {
+  interactionId!: string;
+  suggestion!: FieldAssistSuggestionDto;
 }
 
 export class ProblemStatementSuggestionDto {
