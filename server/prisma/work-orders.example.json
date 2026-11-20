@@ -1,0 +1,27 @@
+[
+  {
+    "number": "WO-1090",
+    "title": "AHU-04 belt squealing at start-up",
+    "description": "Occupants on Level 3 report a loud squeal from the AHU-04 plant room every morning when the unit starts.",
+    "assetTag": "AHU-04",
+    "priority": "MEDIUM",
+    "status": "COMPLETED",
+    "technician": "Ravi Kumar",
+    "technicianNotes": "Belt glazed and loose. Re-tensioned and ordered a replacement belt. No belt check on the PM checklist.",
+    "reportedAt": "2026-11-18T08:40:00+05:30",
+    "startedAt": "2026-11-18T09:15:00+05:30",
+    "completedAt": "2026-11-18T10:05:00+05:30",
+    "downtimeMinutes": 30
+  },
+  {
+    "number": "WO-1091",
+    "title": "CH-01 low refrigerant alarm",
+    "description": "BMS alarm on chiller CH-01: low suction pressure. Building A cooling still holding.",
+    "assetTag": "CH-01",
+    "priority": "HIGH",
+    "status": "IN_PROGRESS",
+    "technician": "Sara Ahmed",
+    "reportedAt": "2026-11-19T14:20:00+05:30",
+    "startedAt": "2026-11-19T14:50:00+05:30"
+  }
+]

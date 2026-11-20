@@ -88,6 +88,24 @@ Pick a user in the top right. Technicians and planners own RCAs; reviewers and m
    after the water treatment contract lapsed. A good fishbone case (Material, Method).
 3. **Fault tree**: **RCA-0005**, generator failed to start on test (AND gate on battery and charger).
 
+## Add your own work orders
+
+The app has no screen for creating work orders; in production they come from the CAFM. For demos,
+list them in a JSON file (see `server/prisma/work-orders.example.json`) and import it:
+
+```bash
+npm --prefix server run work-orders:import -- prisma/work-orders.example.json
+```
+
+- Fields: `number` (`WO-1234`), `title`, `description`, `assetTag`, `priority`
+  (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`), `status` (`OPEN`/`IN_PROGRESS`/`ON_HOLD`/`COMPLETED`/`CLOSED`),
+  `reportedAt`; optional `technician` (user name), `technicianNotes`, `startedAt`, `completedAt`,
+  `downtimeMinutes`. Times are ISO 8601 with offset, e.g. `2026-11-18T09:15:00+05:30`.
+- Completed and closed work orders need `completedAt`; an RCA can only start once work has begun.
+- The whole file is checked first and nothing is written if any row is wrong. Work orders are matched
+  by number, so importing the same file again updates them.
+- `prisma db seed` removes imported work orders; import the file again after a reset.
+
 ## API client (never hand-write API services)
 
 After changing controllers or DTOs on the server (stop `start:dev` first, the export rebuilds `dist`):
