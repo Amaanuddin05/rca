@@ -8,8 +8,10 @@ export const EDITABLE_STATUSES = {
   content: [RcaStatus.DRAFT],
   /** Progress on existing actions */
   actionProgress: [RcaStatus.DRAFT, RcaStatus.APPROVED],
-  /** Verification of effectiveness */
-  verification: [RcaStatus.DRAFT, RcaStatus.APPROVED],
+  /** How effectiveness will be checked (criteria, verify-by): part of the draft that is reviewed */
+  verificationPlan: [RcaStatus.DRAFT],
+  /** What the check found (result, verified on): recorded only after approval */
+  verificationResult: [RcaStatus.APPROVED],
   /** Plain-language summary for managers */
   summary: [RcaStatus.DRAFT, RcaStatus.IN_REVIEW, RcaStatus.APPROVED],
 } as const satisfies Record<string, readonly RcaStatus[]>;

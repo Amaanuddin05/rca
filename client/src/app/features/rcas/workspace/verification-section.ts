@@ -39,10 +39,16 @@ export class VerificationSection {
   private readonly aiApi = inject(AiAssistantService);
   private readonly aiStatus = inject(AiStatusStore);
 
-  protected readonly verificationEditable = computed(() => {
-    const status = this.store.rca()?.status;
-    return status === RcaStatus.Draft || status === RcaStatus.Approved;
-  });
+  /**
+   * The result is what the check found, so it can only be recorded once the RCA
+   * is approved and its actions have had time to work. The server enforces the same.
+   */
+  protected readonly resultEditable = computed(
+    () => this.store.rca()?.status === RcaStatus.Approved,
+  );
+  protected readonly verificationEditable = computed(
+    () => this.store.editable() || this.resultEditable(),
+  );
   protected readonly summaryEditable = computed(
     () => this.store.rca()?.status !== RcaStatus.Closed,
   );
@@ -63,17 +69,17 @@ export class VerificationSection {
 
   protected saveVerification(): void {
     const form = this.form();
-    this.store
-      .update(
-        {
-          verificationCriteria: form.verificationCriteria.trim() || null,
-          verifyBy: form.verifyBy?.toISOString() ?? null,
+    // Send only the fields this status allows: the plan while drafting, the result after approval.
+    const patch = this.resultEditable()
+      ? {
           verifiedAt: form.verifiedAt?.toISOString() ?? null,
           verificationResult: form.verificationResult.trim() || null,
-        },
-        'Verification saved',
-      )
-      .subscribe();
+        }
+      : {
+          verificationCriteria: form.verificationCriteria.trim() || null,
+          verifyBy: form.verifyBy?.toISOString() ?? null,
+        };
+    this.store.update(patch, 'Verification saved').subscribe();
   }
 
   protected saveSummary(): void {

@@ -152,9 +152,12 @@ const CONTENT_FIELDS = [
   'failureCauseId',
 ] as const satisfies readonly (keyof UpdateRcaDto)[];
 
-const VERIFICATION_FIELDS = [
+const VERIFICATION_PLAN_FIELDS = [
   'verificationCriteria',
   'verifyBy',
+] as const satisfies readonly (keyof UpdateRcaDto)[];
+
+const VERIFICATION_RESULT_FIELDS = [
   'verifiedAt',
   'verificationResult',
 ] as const satisfies readonly (keyof UpdateRcaDto)[];
@@ -359,12 +362,14 @@ export class RcaService {
   }
 }
 
-function editKindsFor(dto: UpdateRcaDto): EditKind[] {
+/** Which kinds of change a PATCH contains; each kind is allowed in its own statuses. */
+export function editKindsFor(dto: UpdateRcaDto): EditKind[] {
   const has = (fields: readonly (keyof UpdateRcaDto)[]): boolean =>
     fields.some((field) => dto[field] !== undefined);
   const kinds: EditKind[] = [];
   if (has(CONTENT_FIELDS)) kinds.push('content');
-  if (has(VERIFICATION_FIELDS)) kinds.push('verification');
+  if (has(VERIFICATION_PLAN_FIELDS)) kinds.push('verificationPlan');
+  if (has(VERIFICATION_RESULT_FIELDS)) kinds.push('verificationResult');
   if (dto.managerSummary !== undefined) kinds.push('summary');
   return kinds;
 }
