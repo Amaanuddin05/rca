@@ -5,7 +5,7 @@ import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { QualityCheckItemDto, QualityCriterion, RcaDetailDto, RcaStatus } from '../core/api';
 import { injectAttachmentUrl } from './attachments';
-import { formatFaultTree } from './fault-tree-text';
+import { FaultTreeChart } from './fault-tree-chart';
 import {
   ACTION_STATUS,
   ACTION_TYPE,
@@ -69,7 +69,7 @@ export class AiSectionNotes {
  */
 @Component({
   selector: 'app-rca-report-view',
-  imports: [DatePipe, AiSectionNotes, Card, TableModule, Tag],
+  imports: [DatePipe, AiSectionNotes, Card, FaultTreeChart, TableModule, Tag],
   templateUrl: './rca-report-view.html',
 })
 export class RcaReportView {
@@ -83,10 +83,7 @@ export class RcaReportView {
   protected readonly categoryLabels = FISHBONE_CATEGORY;
   protected readonly actionTypes = ACTION_TYPE;
   protected readonly actionStatuses = ACTION_STATUS;
-  /** Tailwind indentation per fault tree depth */
-  private readonly indent = ['pl-0', 'pl-6', 'pl-12', 'pl-18', 'pl-24'];
 
-  protected readonly faultTree = computed(() => formatFaultTree(this.rca().faultTreeNodes));
   /** Past approval, so a missing verification result is overdue rather than not yet possible */
   protected readonly approved = computed(
     () => this.rca().status === RcaStatus.Approved || this.rca().status === RcaStatus.Closed,
@@ -104,8 +101,4 @@ export class RcaReportView {
     }
     return bySection;
   });
-
-  protected indentFor(depth: number): string {
-    return this.indent[Math.min(depth, this.indent.length - 1)];
-  }
 }

@@ -88,25 +88,31 @@ function dateFormatter(
   return (value) => (value ? format.format(new Date(value)) : '–');
 }
 
-function faultTreeRows(rca: RcaDetailDto): string {
-  const rows: string[] = [];
-  const walk = (parentId: string | null, depth: number): void => {
-    for (const node of rca.faultTreeNodes.filter((candidate) => candidate.parentId === parentId)) {
-      const gate = node.gate ? ` · ${node.gate} gate` : '';
-      const root = node.isRootCause ? ' <span class="chip ok">Root cause</span>' : '';
-      const evidence = node.evidence
-        ? `<div class="muted">Evidence: ${text(node.evidence)}</div>`
-        : '';
-      rows.push(
-        `<li class="depth-${Math.min(depth, 5)}"><span class="muted">${NODE_TYPE[node.type]}${gate}</span> ${text(node.label)}${root}${evidence}</li>`,
-      );
-      walk(node.id, depth + 1);
+/**
+ * The fault tree as nested boxes joined by connector lines. Each event shows its
+ * type, and parent events show how their children combine (AND/OR gate).
+ */
+function faultTree(rca: RcaDetailDto): string {
+  const branch = (parentId: string | null): string => {
+    const children = rca.faultTreeNodes.filter((node) => node.parentId === parentId);
+    if (!children.length) {
+      return '';
     }
+    return `<ul>${children
+      .map((node) => {
+        const gate = node.gate
+          ? `<span class="chip gate">${node.gate} gate: ${node.gate === 'AND' ? 'all below together' : 'any one below'}</span>`
+          : '';
+        const root = node.isRootCause ? '<span class="chip ok">Root cause</span>' : '';
+        const evidence = node.evidence
+          ? `<div class="muted">Evidence: ${text(node.evidence)}</div>`
+          : '';
+        return `<li><div class="event ${node.type === FaultTreeNodeType.BASIC ? 'basic' : ''}"><div class="event-head"><span class="chip">${NODE_TYPE[node.type]}</span>${gate}${root}</div><div class="event-label">${text(node.label)}</div>${evidence}</div>${branch(node.id)}</li>`;
+      })
+      .join('')}</ul>`;
   };
-  walk(null, 0);
-  return rows.length
-    ? `<ul class="tree">${rows.join('')}</ul>`
-    : '<p class="muted">No fault tree recorded.</p>';
+  const tree = branch(null);
+  return tree ? `<div class="tree">${tree}</div>` : '<p class="muted">No fault tree recorded.</p>';
 }
 
 function analysis(rca: RcaDetailDto): string {
@@ -134,7 +140,7 @@ function analysis(rca: RcaDetailDto): string {
             .join('')}</ul>`
         : '<p class="muted">No causes recorded.</p>';
     case RcaMethod.FAULT_TREE:
-      return faultTreeRows(rca);
+      return faultTree(rca);
   }
 }
 
@@ -209,9 +215,17 @@ export function buildReportHtml(
   .meta { grid-template-columns: 24mm 1fr 24mm 1fr; }
   ul, ol { margin: 0 0 6pt; padding-left: 14pt; }
   li { margin-bottom: 4pt; break-inside: avoid; }
-  .tree { list-style: none; padding-left: 0; }
-  .depth-1 { padding-left: 6mm; } .depth-2 { padding-left: 12mm; } .depth-3 { padding-left: 18mm; }
-  .depth-4 { padding-left: 24mm; } .depth-5 { padding-left: 30mm; }
+  .tree ul { list-style: none; margin: 0; padding-left: 7mm; }
+  .tree > ul { padding-left: 0; }
+  .tree li { position: relative; margin: 0; padding: 3pt 0 0 0; break-inside: auto; }
+  .tree ul ul > li::before { content: ""; position: absolute; left: -4.5mm; top: 0; bottom: 0; border-left: 1px solid #9fb1ab; }
+  .tree ul ul > li:last-child::before { bottom: auto; height: 12pt; }
+  .tree ul ul > li::after { content: ""; position: absolute; left: -4.5mm; top: 12pt; width: 4mm; border-top: 1px solid #9fb1ab; }
+  .event { border: 1px solid #c9d6d1; border-radius: 3pt; padding: 4pt 6pt; break-inside: avoid; }
+  .event.basic { background: #f6f8f7; }
+  .event-head { display: flex; flex-wrap: wrap; gap: 3pt; margin-bottom: 2pt; }
+  .event-label { font-weight: 600; }
+  .chip.gate { background: #fbefd5; color: #8a5a00; }
   table { width: 100%; border-collapse: collapse; margin: 0 0 6pt; }
   th, td { text-align: left; vertical-align: top; padding: 4pt 6pt 4pt 0; border-bottom: 1px solid #d5dfdb; }
   th { font-size: 8pt; text-transform: uppercase; letter-spacing: .05em; color: #5b6a65; }

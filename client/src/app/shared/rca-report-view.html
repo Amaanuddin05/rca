@@ -83,24 +83,7 @@
         </ul>
       }
       @case ('FAULT_TREE') {
-        <div class="flex flex-col gap-1">
-          @for (line of faultTree(); track line.node.id) {
-            <div [class]="indentFor(line.depth)">
-              <span class="text-sm text-muted-color"
-                >{{ line.node.type }}
-                @if (line.node.gate) {
-                  · {{ line.node.gate }}
-                }
-              </span>
-              {{ line.node.label }}
-              @if (line.node.isRootCause) {
-                <p-tag value="Root cause" severity="success" class="ml-1" />
-              }
-            </div>
-          } @empty {
-            <p class="m-0 text-muted-color">No fault tree recorded.</p>
-          }
-        </div>
+        <app-fault-tree-chart [nodes]="r.faultTreeNodes" />
       }
     }
   </p-card>

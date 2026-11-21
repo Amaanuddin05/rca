@@ -152,3 +152,53 @@ describe('Gotenberg', () => {
     fetchMock.mockRestore();
   });
 });
+
+describe('fault tree in the PDF', () => {
+  const tree = {
+    ...rca,
+    method: 'FAULT_TREE',
+    faultTreeNodes: [
+      {
+        id: 't',
+        parentId: null,
+        type: 'TOP_EVENT',
+        gate: 'OR',
+        label: 'GEN-01 failed to start',
+        evidence: null,
+        isRootCause: false,
+      },
+      {
+        id: 'b',
+        parentId: 't',
+        type: 'INTERMEDIATE',
+        gate: 'AND',
+        label: 'Battery <flat>',
+        evidence: null,
+        isRootCause: false,
+      },
+      {
+        id: 'c',
+        parentId: 'b',
+        type: 'BASIC',
+        gate: null,
+        label: 'Charger without supply',
+        evidence: 'Breaker log',
+        isRootCause: true,
+      },
+    ],
+  } as unknown as RcaDetailDto;
+  const html = buildReportHtml(tree, null, new Date(), 'Asia/Kolkata');
+
+  it('nests child events under their parent with readable types and gates', () => {
+    const top = html.indexOf('GEN-01 failed to start');
+    const battery = html.indexOf('Battery &lt;flat&gt;');
+    const charger = html.indexOf('Charger without supply');
+    expect(top).toBeLessThan(battery);
+    expect(battery).toBeLessThan(charger);
+    expect(html.slice(battery, charger)).toContain('<ul>');
+    expect(html).toContain('OR gate: any one below');
+    expect(html).toContain('AND gate: all below together');
+    expect(html).toContain('Basic event');
+    expect(html).not.toContain('TOP_EVENT');
+  });
+});

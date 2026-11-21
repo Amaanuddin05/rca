@@ -25,6 +25,7 @@ import { AiStatusStore } from '../../../core/ai-status.store';
 import { AiButton } from '../../../shared/ai-button';
 import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
+import { buildFaultTree } from '../../../shared/fault-tree-chart';
 import { FAULT_TREE_NODE_TYPE } from '../../../shared/labels';
 import { RcaWorkspaceStore } from './rca-workspace.store';
 import { FieldHelp } from '../../../shared/field-help';
@@ -81,7 +82,7 @@ export class FaultTreeSection {
   ];
 
   protected readonly tree = computed<TreeNode<FaultTreeNodeDto>[]>(() =>
-    buildTree(this.store.rca()?.faultTreeNodes ?? []),
+    buildFaultTree(this.store.rca()?.faultTreeNodes ?? []),
   );
   protected readonly hasTopEvent = computed(() =>
     (this.store.rca()?.faultTreeNodes ?? []).some((node) => node.parentId === null),
@@ -229,14 +230,4 @@ export class FaultTreeSection {
     this.aiStatus.recordDecision(draft.interactionId, false);
     this.suggestion.set(null);
   }
-}
-
-function buildTree(nodes: FaultTreeNodeDto[]): TreeNode<FaultTreeNodeDto>[] {
-  const toTreeNode = (node: FaultTreeNodeDto): TreeNode<FaultTreeNodeDto> => ({
-    key: node.id,
-    data: node,
-    expanded: true,
-    children: nodes.filter((child) => child.parentId === node.id).map(toTreeNode),
-  });
-  return nodes.filter((node) => node.parentId === null).map(toTreeNode);
 }
