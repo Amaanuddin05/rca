@@ -26,6 +26,11 @@ export const routes: Routes = [
       import('./features/rcas/workspace/rca-workspace.page').then((m) => m.RcaWorkspacePage),
   },
   {
+    path: 'rcas/:id/report',
+    title: 'RCA report',
+    loadComponent: () => import('./features/report/report.page').then((m) => m.ReportPage),
+  },
+  {
     path: 'review',
     title: 'Review queue',
     loadComponent: () =>

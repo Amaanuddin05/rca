@@ -12,7 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { AiInteractionsService } from './ai-interactions.service';
 import { AiService } from './ai.service';
-import { AiDecisionDto, AiInteractionDto, AiStatusDto } from './dto/ai.dto';
+import { AiDecisionDto, AiInteractionDto, AiStatusDto, LatestQualityCheckDto } from './dto/ai.dto';
 
 @ApiTags('ai')
 @Controller('ai')
@@ -47,5 +47,11 @@ export class AiController {
   @Get('rcas/:id/interactions')
   listInteractions(@Param('id', ParseUUIDPipe) id: string): Promise<AiInteractionDto[]> {
     return this.interactions.listForRca(id);
+  }
+
+  /** The most recent AI quality check of an RCA, so it can be shown again without a new call */
+  @Get('rcas/:id/quality-check/latest')
+  latestQualityCheck(@Param('id', ParseUUIDPipe) id: string): Promise<LatestQualityCheckDto> {
+    return this.interactions.latestQualityCheck(id);
   }
 }

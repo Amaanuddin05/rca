@@ -241,6 +241,18 @@ export class QualityCheckResponseDto {
   suggestion!: QualityCheckSuggestionDto;
 }
 
+export class SavedQualityCheckDto {
+  interactionId!: string;
+  checkedAt!: Date;
+  suggestion!: QualityCheckSuggestionDto;
+}
+
+export class LatestQualityCheckDto {
+  /** Null when the RCA has not been checked yet */
+  @ApiProperty({ type: SavedQualityCheckDto, nullable: true })
+  latest!: SavedQualityCheckDto | null;
+}
+
 export class ManagerSummarySuggestionDto {
   headline!: string;
   summary!: string;

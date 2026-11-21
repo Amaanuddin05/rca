@@ -46,13 +46,23 @@ import { RCA_METHOD, lookup } from '../../shared/labels';
           <td>{{ rca.owner.name }}</td>
           <td class="whitespace-nowrap">{{ rca.updatedAt | date: 'd MMM y' }}</td>
           <td class="text-right">
-            <p-button
-              label="Review"
-              icon="pi pi-arrow-right"
-              iconPos="right"
-              size="small"
-              [routerLink]="['/review', rca.id]"
-            />
+            <div class="flex justify-end gap-2">
+              <p-button
+                label="Report"
+                icon="pi pi-file"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [routerLink]="['/rcas', rca.id, 'report']"
+              />
+              <p-button
+                label="Review"
+                icon="pi pi-arrow-right"
+                iconPos="right"
+                size="small"
+                [routerLink]="['/review', rca.id]"
+              />
+            </div>
           </td>
         </tr>
       </ng-template>

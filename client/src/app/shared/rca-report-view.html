@@ -1,0 +1,222 @@
+@let r = rca();
+
+<div class="flex flex-col gap-4">
+  <p-card header="1. Problem">
+    <app-ai-section-notes [items]="notes().problem" />
+    <p class="m-0 font-medium">{{ r.problemStatement ?? 'No problem statement.' }}</p>
+    <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt class="text-muted-color">What</dt>
+      <dd class="m-0">{{ r.problemWhat ?? '–' }}</dd>
+      <dt class="text-muted-color">Where</dt>
+      <dd class="m-0">{{ r.problemWhere ?? '–' }}</dd>
+      <dt class="text-muted-color">When</dt>
+      <dd class="m-0">{{ (r.occurredAt | date: 'd MMM y, HH:mm') ?? '–' }}</dd>
+      <dt class="text-muted-color">Impact</dt>
+      <dd class="m-0">{{ r.impact ?? '–' }}</dd>
+      <dt class="text-muted-color">People affected</dt>
+      <dd class="m-0">{{ r.peopleAffected ?? '–' }}</dd>
+      <dt class="text-muted-color">Downtime</dt>
+      <dd class="m-0">
+        {{ r.downtimeMinutes !== null ? r.downtimeMinutes + ' min' : '–' }}
+      </dd>
+    </dl>
+    @if (r.timelineEvents.length) {
+      <div class="mt-3 text-sm font-semibold">Timeline</div>
+      <ul class="m-0 pl-4 text-sm">
+        @for (event of r.timelineEvents; track event.id) {
+          <li>
+            {{ event.occurredAt | date: 'd MMM, HH:mm' }} – {{ event.description }}
+            @if (event.source) {
+              <span class="text-muted-color"> ({{ event.source }})</span>
+            }
+            @for (file of event.attachments; track file.id) {
+              <a
+                [href]="attachmentUrl(file)"
+                target="_blank"
+                rel="noopener"
+                class="ml-2 whitespace-nowrap text-primary no-underline"
+                ><i class="pi pi-paperclip"></i> {{ file.fileName }}</a
+              >
+            }
+          </li>
+        }
+      </ul>
+    }
+  </p-card>
+
+  <p-card [header]="'2. Analysis – ' + methodLabels[r.method]">
+    <app-ai-section-notes [items]="notes().analysis" />
+    @switch (r.method) {
+      @case ('FIVE_WHYS') {
+        @if (r.whySteps.length) {
+          <ol class="m-0 flex flex-col gap-2 pl-4">
+            @for (step of r.whySteps; track step.id) {
+              <li>
+                <div class="font-medium">{{ step.question }}</div>
+                <div>{{ step.answer }}</div>
+                @if (step.evidence) {
+                  <small class="text-muted-color">Evidence: {{ step.evidence }}</small>
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="m-0 text-muted-color">No whys recorded.</p>
+        }
+      }
+      @case ('FISHBONE') {
+        <ul class="m-0 flex flex-col gap-1 pl-4">
+          @for (cause of r.fishboneCauses; track cause.id) {
+            <li>
+              <span class="font-medium">{{ categoryLabels[cause.category].label }}:</span>
+              {{ cause.description }}
+              @if (cause.isRootCause) {
+                <p-tag value="Root cause" severity="success" class="ml-1" />
+              }
+              @if (cause.evidence) {
+                <div class="text-sm text-muted-color">Evidence: {{ cause.evidence }}</div>
+              }
+            </li>
+          } @empty {
+            <li class="text-muted-color">No causes recorded.</li>
+          }
+        </ul>
+      }
+      @case ('FAULT_TREE') {
+        <div class="flex flex-col gap-1">
+          @for (line of faultTree(); track line.node.id) {
+            <div [class]="indentFor(line.depth)">
+              <span class="text-sm text-muted-color"
+                >{{ line.node.type }}
+                @if (line.node.gate) {
+                  · {{ line.node.gate }}
+                }
+              </span>
+              {{ line.node.label }}
+              @if (line.node.isRootCause) {
+                <p-tag value="Root cause" severity="success" class="ml-1" />
+              }
+            </div>
+          } @empty {
+            <p class="m-0 text-muted-color">No fault tree recorded.</p>
+          }
+        </div>
+      }
+    }
+  </p-card>
+
+  <p-card header="3. Root cause">
+    <app-ai-section-notes [items]="notes().rootCause" />
+    <p class="m-0 font-medium">{{ r.rootCause ?? 'No root cause stated.' }}</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      @if (r.rootCauseCategory) {
+        <p-tag [value]="'6M: ' + categoryLabels[r.rootCauseCategory].label" />
+      }
+      @if (r.failureMode) {
+        <p-tag
+          [value]="'Mode ' + r.failureMode.code + ' ' + r.failureMode.label"
+          severity="secondary"
+        />
+      }
+      @if (r.failureMechanism) {
+        <p-tag
+          [value]="'Mechanism ' + r.failureMechanism.code + ' ' + r.failureMechanism.label"
+          severity="secondary"
+        />
+      }
+      @if (r.failureCause) {
+        <p-tag
+          [value]="'Cause ' + r.failureCause.code + ' ' + r.failureCause.label"
+          severity="secondary"
+        />
+      }
+    </div>
+  </p-card>
+
+  <p-card header="4. Actions">
+    <app-ai-section-notes [items]="notes().actions" />
+    <p-table [value]="r.actions" size="small">
+      <ng-template #header>
+        <tr>
+          <th>Type</th>
+          <th>Action</th>
+          <th>Owner</th>
+          <th>Due</th>
+          <th>Status</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-action>
+        <tr>
+          <td>
+            <p-tag
+              [value]="lookup(actionTypes, action.type).label"
+              [severity]="lookup(actionTypes, action.type).severity"
+            />
+          </td>
+          <td>
+            {{ action.description }}
+            @if (action.successCriterion) {
+              <div class="text-sm text-muted-color">{{ action.successCriterion }}</div>
+            }
+          </td>
+          <td>{{ action.owner.name }}</td>
+          <td class="whitespace-nowrap">{{ action.dueDate | date: 'd MMM y' }}</td>
+          <td>
+            <p-tag
+              [value]="lookup(actionStatuses, action.status).label"
+              [severity]="lookup(actionStatuses, action.status).severity"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="text-muted-color">No actions yet.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+
+  <p-card header="5. Verification">
+    <app-ai-section-notes [items]="notes().verification" />
+    <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt class="text-muted-color">Criteria</dt>
+      <dd class="m-0">{{ r.verificationCriteria ?? '–' }}</dd>
+      <dt class="text-muted-color">Verify by</dt>
+      <dd class="m-0">{{ (r.verifyBy | date: 'd MMM y') ?? '–' }}</dd>
+      <dt class="text-muted-color">Result</dt>
+      <dd class="m-0">
+        {{
+          r.verificationResult ?? (approved() ? 'Not recorded yet.' : 'Recorded after approval.')
+        }}
+      </dd>
+      <dt class="text-muted-color">Verified on</dt>
+      <dd class="m-0">{{ (r.verifiedAt | date: 'd MMM y') ?? '–' }}</dd>
+    </dl>
+  </p-card>
+
+  @if (r.managerSummary) {
+    <p-card header="Summary for managers">
+      <p class="m-0 whitespace-pre-line">{{ r.managerSummary }}</p>
+    </p-card>
+  }
+
+  @if (r.reviews.length) {
+    <p-card header="Review history">
+      @for (review of r.reviews; track review.id) {
+        <div class="mb-2">
+          <p-tag
+            [value]="review.decision === 'APPROVED' ? 'Approved' : 'Changes requested'"
+            [severity]="review.decision === 'APPROVED' ? 'success' : 'warn'"
+          />
+          <span class="ml-2 text-sm text-muted-color"
+            >{{ review.reviewer.name }}, {{ review.createdAt | date: 'd MMM y' }}</span
+          >
+          @if (review.comments) {
+            <p class="m-0 mt-1">{{ review.comments }}</p>
+          }
+        </div>
+      }
+    </p-card>
+  }
+</div>

@@ -27,6 +27,13 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
+        <p-button
+          label="Report"
+          icon="pi pi-file"
+          severity="secondary"
+          [outlined]="true"
+          [routerLink]="['/rcas', rca.id, 'report']"
+        />
         @if (rca.status === inReview) {
           <p-button
             label="Open review"

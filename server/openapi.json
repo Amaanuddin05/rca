@@ -1299,6 +1299,37 @@
         ]
       }
     },
+    "/api/ai/rcas/{id}/quality-check/latest": {
+      "get": {
+        "operationId": "latestQualityCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestQualityCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The most recent AI quality check of an RCA, so it can be shown again without a new call",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/rcas/{id}/ai/problem-statement": {
       "post": {
         "operationId": "suggestProblemStatement",
@@ -3568,6 +3599,136 @@
           "createdAt"
         ]
       },
+      "QualityVerdict": {
+        "type": "string",
+        "enum": [
+          "READY_FOR_APPROVAL",
+          "NEEDS_WORK"
+        ]
+      },
+      "QualityCriterion": {
+        "type": "string",
+        "enum": [
+          "PROBLEM_DEFINED",
+          "EVIDENCE_BACKED",
+          "CAUSAL_LOGIC",
+          "PROCESS_NOT_PERSON",
+          "CODES_CONSISTENT",
+          "PREVENTIVE_PER_ROOT_CAUSE",
+          "ACTIONS_SMART",
+          "VERIFICATION_DEFINED"
+        ]
+      },
+      "QualityResult": {
+        "type": "string",
+        "enum": [
+          "PASS",
+          "WARN",
+          "FAIL"
+        ]
+      },
+      "QualityCheckItemDto": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityCriterion"
+              }
+            ]
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityResult"
+              }
+            ]
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "result",
+          "comment"
+        ]
+      },
+      "QualityCheckSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QualityVerdict"
+              }
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityCheckItemDto"
+            }
+          },
+          "score": {
+            "type": "number"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "checks",
+          "score",
+          "suggestions",
+          "model"
+        ]
+      },
+      "SavedQualityCheckDto": {
+        "type": "object",
+        "properties": {
+          "interactionId": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/QualityCheckSuggestionDto"
+          }
+        },
+        "required": [
+          "interactionId",
+          "checkedAt",
+          "suggestion"
+        ]
+      },
+      "LatestQualityCheckDto": {
+        "type": "object",
+        "properties": {
+          "latest": {
+            "nullable": true,
+            "description": "Null when the RCA has not been checked yet",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedQualityCheckDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "latest"
+        ]
+      },
       "ProblemStatementSuggestionDto": {
         "type": "object",
         "properties": {
@@ -4158,98 +4319,6 @@
           "interactionId",
           "candidateCount",
           "suggestion"
-        ]
-      },
-      "QualityVerdict": {
-        "type": "string",
-        "enum": [
-          "READY_FOR_APPROVAL",
-          "NEEDS_WORK"
-        ]
-      },
-      "QualityCriterion": {
-        "type": "string",
-        "enum": [
-          "PROBLEM_DEFINED",
-          "EVIDENCE_BACKED",
-          "CAUSAL_LOGIC",
-          "PROCESS_NOT_PERSON",
-          "CODES_CONSISTENT",
-          "PREVENTIVE_PER_ROOT_CAUSE",
-          "ACTIONS_SMART",
-          "VERIFICATION_DEFINED"
-        ]
-      },
-      "QualityResult": {
-        "type": "string",
-        "enum": [
-          "PASS",
-          "WARN",
-          "FAIL"
-        ]
-      },
-      "QualityCheckItemDto": {
-        "type": "object",
-        "properties": {
-          "criterion": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QualityCriterion"
-              }
-            ]
-          },
-          "result": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QualityResult"
-              }
-            ]
-          },
-          "comment": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "criterion",
-          "result",
-          "comment"
-        ]
-      },
-      "QualityCheckSuggestionDto": {
-        "type": "object",
-        "properties": {
-          "verdict": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QualityVerdict"
-              }
-            ]
-          },
-          "checks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/QualityCheckItemDto"
-            }
-          },
-          "score": {
-            "type": "number"
-          },
-          "suggestions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "model": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "verdict",
-          "checks",
-          "score",
-          "suggestions",
-          "model"
         ]
       },
       "QualityCheckResponseDto": {

@@ -1,8 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { AiOutcome } from '../generated/prisma/enums';
+import { Prisma } from '../generated/prisma/client';
+import { AiFeature, AiOutcome } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
-import { AiDecisionDto, AiInteractionDto } from './dto/ai.dto';
+import { AiDecisionDto, AiInteractionDto, LatestQualityCheckDto } from './dto/ai.dto';
+import { qualityCheckSchema } from './prompts/quality-check.prompt';
 
 /** Records what the user did with a suggestion. This feeds prompt improvement. */
 @Injectable()
@@ -11,6 +13,34 @@ export class AiInteractionsService {
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
   ) {}
+
+  /**
+   * Last successful quality check of an RCA, read back from the AI log. The stored
+   * output is checked against the schema again, so an old or damaged row is skipped.
+   */
+  async latestQualityCheck(rcaId: string): Promise<LatestQualityCheckDto> {
+    const row = await this.prisma.aiInteraction.findFirst({
+      where: {
+        rcaId,
+        feature: AiFeature.QUALITY_CHECK,
+        outcome: { not: AiOutcome.FAILED },
+        response: { not: Prisma.DbNull },
+      },
+      select: { id: true, model: true, response: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    const parsed = row ? qualityCheckSchema.safeParse(row.response) : null;
+    if (!row || !parsed?.success) {
+      return { latest: null };
+    }
+    return {
+      latest: {
+        interactionId: row.id,
+        checkedAt: row.createdAt,
+        suggestion: { ...parsed.data, model: row.model },
+      },
+    };
+  }
 
   async decide(interactionId: string, dto: AiDecisionDto): Promise<void> {
     await this.users.requireActor(dto.actorId);
