@@ -1,0 +1,21 @@
+# Local services for the RCA app. Start with: docker compose up -d gotenberg
+services:
+  # Converts the RCA report HTML built by the API into PDF (https://gotenberg.dev).
+  gotenberg:
+    # Chromium-only image: the API only uses HTML to PDF. Pinned to an exact release.
+    image: gotenberg/gotenberg:9.0.0-chromium
+    # Published on localhost only; Gotenberg should not be reachable from other machines.
+    ports:
+      - "127.0.0.1:3100:3000"
+    environment:
+      API_TIMEOUT: 30s
+      # The API sends complete HTML, so remote downloads and page scripts are not needed.
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      CHROMIUM_DISABLE_JAVASCRIPT: "true"
+      CHROMIUM_DENY_PRIVATE_IPS: "true"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

@@ -45,6 +45,8 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 - **Status flow:** `DRAFT → IN_REVIEW → APPROVED → CLOSED`, with `IN_REVIEW → DRAFT` when changes are requested. Transitions are conditional updates (`WHERE status = …`), so two users can't move the same RCA at once.
 - **Edit rules:** analysis content can change only in DRAFT. Action progress and verification can change in DRAFT and APPROVED.
 - **Search:** `Rca.searchVector` is a generated, weighted `tsvector` column with a GIN index, written as SQL in the migration.
+- **PDF reports:** the API builds the report HTML from the RCA (every value escaped) and posts it to a Gotenberg container (`/forms/chromium/convert/html`, A4, footer with page numbers). Gotenberg runs only on localhost with remote downloads and JavaScript turned off. There are two downloads: the RCA only, or with the latest AI quality check as an appendix marked as advice, not a decision (`?aiReview=true`).
+- **Verification result:** criteria and verify-by belong to the reviewed draft; the result and verified-on date can only be entered after approval, enforced by separate server edit rules.
 - **Evidence files:** photos and PDFs on timeline events are stored in Cloudflare R2 through its S3-compatible API (AWS SDK v3, as the R2 docs describe). The database keeps the name, type, size and object key.
   - Uploads go through the API, which checks size (10 MB) and the real file type from its content, so the browser never holds storage credentials and the bucket needs no CORS rules.
   - Files open through `GET /api/attachments/:id/content`, which redirects to a signed link valid for 5 minutes. The bucket stays private.
@@ -86,7 +88,7 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 
 - **Stack:** Angular 21 (standalone, signals, `linkedSignal` for forms), PrimeNG 21 Aura, Tailwind 4 + tailwindcss-primeui. The backend is NestJS 11 with thin controllers, services and class-validator DTOs.
 - **API client:** generated from the OpenAPI spec with typescript-angular. There are no hand-written API services.
-- **Styling:** no custom CSS and no inline styles; component CSS files stay empty.
+- **Styling:** no custom CSS and no inline styles; component CSS files stay empty. The one exception is the server-side PDF report template (`server/src/reports/report-html.ts`): Gotenberg converts self-contained HTML, where PrimeNG and Tailwind are not available, so that template carries its own small print stylesheet.
 - **Stable APIs only:** experimental Angular `resource`/`rxResource` and beta Claude features are not used.
 
 ## 6. What I would improve next

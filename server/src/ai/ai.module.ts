@@ -21,5 +21,6 @@ import { SimilarCasesService } from './similar-cases.service';
     AiInteractionsService,
     SimilarCasesService,
   ],
+  exports: [AiInteractionsService],
 })
 export class AiModule {}

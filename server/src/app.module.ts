@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module';
 import { InsightsModule } from './insights/insights.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RcaModule } from './rca/rca.module';
+import { ReportsModule } from './reports/reports.module';
 import { UsersModule } from './users/users.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 
@@ -23,6 +24,7 @@ import { WorkOrdersModule } from './work-orders/work-orders.module';
     RcaModule,
     AiModule,
     InsightsModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

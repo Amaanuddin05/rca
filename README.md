@@ -24,6 +24,12 @@ The design, the methods and standards chosen and how AI output is controlled are
   trail. Submit is enabled once the readiness checks pass.
 - **Review**: the reviewer sees the full RCA, runs an AI quality check (Opus) and approves or sends
   it back with comments. Owners cannot review their own RCA.
+- **Report**: the whole RCA on one page in any status, with *AI verify*: the quality check
+  places each finding in the section it concerns, and the last check is shown again without a new
+  AI call. *Download PDF* creates an A4 report through Gotenberg; *PDF with AI review* adds the
+  last AI check as an appendix.
+- **Per-field AI**: the Problem tab boxes (what happened, impact, problem statement) each have a
+  small AI button that writes only that box from the other boxes, saved or not.
 - **Insights**: recurring root causes, ISO 14224 failure causes, downtime by asset, overdue actions
   and AI acceptance rates.
 - **AI assistant** (optional): every suggestion is editable and only saved when the user accepts it.
@@ -34,6 +40,7 @@ The design, the methods and standards chosen and how AI output is controlled are
 - Node.js 24 LTS
 - PostgreSQL 18 (local service)
 - Java 17+ (used by OpenAPI Generator)
+- Docker (optional, runs Gotenberg for PDF reports)
 - Global CLIs: `npm i -g @angular/cli@21 @nestjs/cli@11`
 
 ## First-time setup
@@ -46,14 +53,17 @@ The design, the methods and standards chosen and how AI output is controlled are
    access key ID, secret access key and bucket name in the `R2_*` settings of `server/.env`.
    The bucket stays private and needs no CORS rules. Without these settings the app works and
    the attach button is hidden.
-4. Install dependencies (the server runs `prisma generate` on install):
+4. Optional, for PDF reports: start Gotenberg with Docker (`docker compose up -d gotenberg`, it
+   listens on 127.0.0.1:3100 only) and set `GOTENBERG_URL="http://127.0.0.1:3100"` in
+   `server/.env`. Without it the report page works and the PDF button is hidden.
+5. Install dependencies (the server runs `prisma generate` on install):
 
    ```bash
    npm --prefix server install
    npm --prefix client install
    ```
 
-5. Apply migrations and load the sample data (13 work orders, 24 assets, 5 earlier RCAs):
+6. Apply migrations and load the sample data (13 work orders, 24 assets, 5 earlier RCAs):
 
    ```bash
    npm --prefix server exec prisma migrate deploy
@@ -63,7 +73,7 @@ The design, the methods and standards chosen and how AI output is controlled are
    The seed clears the tables first, so run it again at any time to reset the demo. It does not
    empty the R2 bucket.
 
-6. Generate the Angular API client:
+7. Generate the Angular API client:
 
    ```bash
    npm --prefix client run generate:api

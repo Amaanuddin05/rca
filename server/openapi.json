@@ -1703,6 +1703,70 @@
           "insights"
         ]
       }
+    },
+    "/api/reports/status": {
+      "get": {
+        "operationId": "reportsStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tells the UI whether the PDF download is available",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/rcas/{id}/report.pdf": {
+      "get": {
+        "operationId": "reportPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "aiReview",
+            "required": false,
+            "in": "query",
+            "description": "true adds the latest AI quality check as an appendix; otherwise the PDF holds the RCA only",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The RCA report as an A4 PDF, made by Gotenberg; with or without the AI review appendix",
+        "tags": [
+          "reports"
+        ]
+      }
     }
   },
   "info": {
@@ -4574,6 +4638,18 @@
           "mostAffectedAssets",
           "overdueActions",
           "aiUsage"
+        ]
+      },
+      "ReportsStatusDto": {
+        "type": "object",
+        "properties": {
+          "pdfEnabled": {
+            "type": "boolean",
+            "description": "False when GOTENBERG_URL is not set; the report page still works without PDF"
+          }
+        },
+        "required": [
+          "pdfEnabled"
         ]
       }
     }

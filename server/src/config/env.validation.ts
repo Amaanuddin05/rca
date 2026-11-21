@@ -67,6 +67,11 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   R2_BUCKET?: string;
+
+  /** Gotenberg address for PDF reports, e.g. http://127.0.0.1:3100. Without it PDF is off. */
+  @IsOptional()
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
+  GOTENBERG_URL?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
