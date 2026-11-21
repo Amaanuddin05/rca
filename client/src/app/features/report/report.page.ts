@@ -2,10 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Button, ButtonDirective, ButtonIcon, ButtonLabel } from 'primeng/button';
+import { MenuItem } from 'primeng/api';
+import { Button } from 'primeng/button';
+import { Menu } from 'primeng/menu';
 import { Skeleton } from 'primeng/skeleton';
 import { Tag } from 'primeng/tag';
-import { Tooltip } from 'primeng/tooltip';
 import { catchError, of } from 'rxjs';
 import {
   BASE_PATH,
@@ -27,19 +28,7 @@ import { ReviewNavigationState } from '../review/review.page';
  */
 @Component({
   selector: 'app-report-page',
-  imports: [
-    DatePipe,
-    RouterLink,
-    Button,
-    ButtonDirective,
-    ButtonIcon,
-    ButtonLabel,
-    Skeleton,
-    Tag,
-    Tooltip,
-    QualityCheckPanel,
-    RcaReportView,
-  ],
+  imports: [DatePipe, RouterLink, Button, Menu, Skeleton, Tag, QualityCheckPanel, RcaReportView],
   template: `
     @if (rca(); as rca) {
       <div class="flex flex-col gap-4">
@@ -73,33 +62,14 @@ import { ReviewNavigationState } from '../review/review.page';
           </div>
           <div class="flex flex-wrap gap-2">
             @if (pdfEnabled().pdfEnabled) {
-              <a
-                pButton
+              <p-button
+                label="Download PDF"
+                icon="pi pi-download"
                 severity="secondary"
-                [href]="pdfUrl(false)"
-                download
-                pTooltip="A4 PDF of the saved RCA only"
-              >
-                <i class="pi pi-download" pButtonIcon></i>
-                <span pButtonLabel>Download PDF</span>
-              </a>
-              @if (quality(); as quality) {
-                <a
-                  pButton
-                  severity="help"
-                  [outlined]="true"
-                  [href]="pdfUrl(true)"
-                  download
-                  [pTooltip]="
-                    'The RCA plus the AI review of ' +
-                    (quality.checkedAt | date: 'd MMM, HH:mm') +
-                    ' as an appendix'
-                  "
-                >
-                  <i class="pi pi-sparkles" pButtonIcon></i>
-                  <span pButtonLabel>PDF with AI review</span>
-                </a>
-              }
+                aria-haspopup="menu"
+                (onClick)="pdfMenu.toggle($event)"
+              />
+              <p-menu #pdfMenu [model]="pdfItems()" [popup]="true" appendTo="body" />
             }
             @if (rca.status === inReview) {
               <p-button
@@ -161,6 +131,30 @@ export class ReportPage implements OnInit {
     { initialValue: { pdfEnabled: false } },
   );
   /** Plain link: the browser downloads the file the API streams back */
+  /** The two PDF choices behind the Download PDF button */
+  protected readonly pdfItems = computed<MenuItem[]>(() => {
+    const check = this.quality();
+    return [
+      {
+        label: 'Download report',
+        icon: 'pi pi-file-pdf',
+        url: this.pdfUrl(false),
+        target: '_self',
+        title: 'A4 PDF of the saved RCA',
+      },
+      {
+        label: 'Report with AI review',
+        icon: 'pi pi-sparkles',
+        url: this.pdfUrl(true),
+        target: '_self',
+        disabled: !check,
+        title: check
+          ? 'The RCA plus the last AI verification as an appendix'
+          : 'Run AI verify first to include its review',
+      },
+    ];
+  });
+
   protected pdfUrl(withAiReview: boolean): string {
     return `${this.basePath}/api/rcas/${this.id()}/report.pdf?aiReview=${withAiReview}`;
   }

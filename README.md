@@ -26,8 +26,8 @@ The design, the methods and standards chosen and how AI output is controlled are
   it back with comments. Owners cannot review their own RCA.
 - **Report**: the whole RCA on one page in any status, with *AI verify*: the quality check
   places each finding in the section it concerns, and the last check is shown again without a new
-  AI call. *Download PDF* creates an A4 report through Gotenberg; *PDF with AI review* adds the
-  last AI check as an appendix.
+  AI call. *Download PDF* (Gotenberg, A4) offers *Download report* or *Report with AI
+  review*, which adds the last AI check as an appendix.
 - **Per-field AI**: the Problem tab boxes (what happened, impact, problem statement) each have a
   small AI button that writes only that box from the other boxes, saved or not.
 - **Insights**: recurring root causes, ISO 14224 failure causes, downtime by asset, overdue actions
