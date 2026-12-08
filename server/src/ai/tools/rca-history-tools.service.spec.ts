@@ -1,5 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RcaService } from '../../rca/rca.service';
+import { SimilarCasesService } from '../similar-cases.service';
 import { AiToolError } from './ai-tool';
 import { RcaHistoryToolsService } from './rca-history-tools.service';
 
@@ -23,12 +25,17 @@ const earlierWorkOrder = {
 describe('RcaHistoryToolsService', () => {
   const assetFindUnique = jest.fn();
   const workOrderFindUnique = jest.fn();
+  const rcaFindUnique = jest.fn();
   const prisma = {
     asset: { findUnique: assetFindUnique },
     workOrder: { findUnique: workOrderFindUnique },
+    rca: { findUnique: rcaFindUnique },
   } as unknown as PrismaService;
+  const search = jest.fn();
+  const similarCases = { search } as unknown as SimilarCasesService;
+  const rcaService = { get: jest.fn() } as unknown as RcaService;
   const config = { getOrThrow: () => 'Asia/Kolkata' } as unknown as ConfigService;
-  const service = new RcaHistoryToolsService(prisma, config);
+  const service = new RcaHistoryToolsService(prisma, similarCases, rcaService, config);
   const tool = (name: string) => service.tools.find((candidate) => candidate.name === name)!;
 
   beforeEach(() => jest.clearAllMocks());
@@ -95,5 +102,56 @@ describe('RcaHistoryToolsService', () => {
     await expect(
       tool('get_work_order').execute({ number: 'WO-1042' }, context),
     ).rejects.toBeInstanceOf(AiToolError);
+  });
+
+  it('searches past RCAs for this RCA and its equipment class', async () => {
+    search.mockResolvedValue([
+      {
+        id: 'rca-1',
+        sequence: 1,
+        title: 'AHU-07 fan belt failure',
+        status: 'CLOSED',
+        assetId: 'asset-ahu-07',
+        assetTag: 'AHU-07',
+        assetClass: 'Air handling unit',
+        problemStatement: 'Supply fan stopped.',
+        rootCause: 'Belt check missing from PM.',
+        rank: 0.8,
+      },
+    ]);
+
+    const result = await tool('search_past_rcas').execute(
+      { query: 'belt', sameAssetClassOnly: true },
+      context,
+    );
+
+    expect(search).toHaveBeenCalledWith('belt', {
+      excludeRcaId: 'rca-current',
+      assetClassId: 'class-ahu',
+      sameClassOnly: true,
+      limit: 10,
+    });
+    expect(result.data).toEqual([
+      {
+        number: 'RCA-0001',
+        title: 'AHU-07 fan belt failure',
+        status: 'CLOSED',
+        asset: 'AHU-07 (Air handling unit)',
+        problemStatement: 'Supply fan stopped.',
+        rootCause: 'Belt check missing from PM.',
+      },
+    ]);
+    expect(result.sources[0]).toMatchObject({ kind: 'RCA', number: 'RCA-0001' });
+  });
+
+  it('rejects an RCA number that is malformed, unknown or the current RCA', async () => {
+    await expect(tool('get_rca').execute({ number: 'abc' }, context)).rejects.toThrow(
+      'No RCA with number abc',
+    );
+    rcaFindUnique.mockResolvedValue({ id: 'rca-current' });
+    await expect(tool('get_rca').execute({ number: 'RCA-0006' }, context)).rejects.toThrow(
+      'RCA-0006 is the RCA being analysed',
+    );
+    expect(rcaFindUnique).toHaveBeenCalledWith({ where: { sequence: 6 }, select: { id: true } });
   });
 });

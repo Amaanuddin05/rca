@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { formatRcaNumber } from '../../common/rca-number';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { formatSiteTime } from '../rca-prompt-context';
+import { RcaService } from '../../rca/rca.service';
+import { formatRcaContext, formatSiteTime } from '../rca-prompt-context';
+import { SimilarCasesService } from '../similar-cases.service';
 import { AiSource, AiTool, AiToolError, defineTool } from './ai-tool';
 
 const MAX_ROWS = 10;
@@ -28,8 +30,8 @@ type WorkOrderRow = Prisma.WorkOrderGetPayload<{ select: typeof WORK_ORDER_SELEC
 
 /**
  * Read-only lookups into the maintenance history for Claude: earlier work
- * orders on an asset and single work orders. The RCA being analysed is never
- * returned; its facts are already in the prompt.
+ * orders on an asset, single work orders and earlier RCAs. The RCA being
+ * analysed is never returned; its facts are already in the prompt.
  */
 @Injectable()
 export class RcaHistoryToolsService {
@@ -37,6 +39,8 @@ export class RcaHistoryToolsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly similarCases: SimilarCasesService,
+    private readonly rcaService: RcaService,
     config: ConfigService,
   ) {
     this.timeZone = config.getOrThrow<string>('SITE_TIME_ZONE');
@@ -116,6 +120,87 @@ export class RcaHistoryToolsService {
             asset: `${row.asset.tag} (${row.asset.name}), class ${row.asset.assetClass.name}`,
           },
           sources: [workOrderSource(row)],
+        };
+      },
+    }),
+    defineTool({
+      name: 'search_past_rcas',
+      description:
+        'Searches earlier RCAs by words (failure, component, cause), best matches first. RCAs on the same equipment class as this RCA rank higher. Returns the problem statement and confirmed root cause of each; open one with get_rca for its actions and whether they worked.',
+      input: z.strictObject({
+        query: z.string().describe('Words to search for, for example "belt tension fan trip"'),
+        sameAssetClassOnly: z
+          .boolean()
+          .describe('true to return only RCAs on the same equipment class as this RCA'),
+      }),
+      run: async ({ query, sameAssetClassOnly }, context) => {
+        const rows = await this.similarCases.search(query, {
+          excludeRcaId: context.rcaId,
+          assetClassId: context.assetClassId,
+          sameClassOnly: sameAssetClassOnly,
+          limit: MAX_ROWS,
+        });
+        return {
+          data: rows.map((row) => ({
+            number: formatRcaNumber(row.sequence),
+            title: row.title,
+            status: row.status,
+            asset: `${row.assetTag} (${row.assetClass})`,
+            problemStatement: row.problemStatement,
+            rootCause: row.rootCause,
+          })),
+          sources: rows.map((row) => ({
+            kind: 'RCA' as const,
+            id: row.id,
+            number: formatRcaNumber(row.sequence),
+            title: row.title,
+            assetId: row.assetId,
+          })),
+        };
+      },
+    }),
+    defineTool({
+      name: 'get_rca',
+      description:
+        'Returns one earlier RCA in full, by number: problem, analysis, root cause, failure codes, corrective and preventive actions with their status, and the verification result that shows whether the actions worked.',
+      input: z.strictObject({
+        number: z.string().describe('RCA number, for example RCA-0001'),
+      }),
+      run: async ({ number }, context) => {
+        const sequence = /^RCA-(\d+)$/i.exec(number.trim())?.[1];
+        const found = sequence
+          ? await this.prisma.rca.findUnique({
+              where: { sequence: Number(sequence) },
+              select: { id: true },
+            })
+          : null;
+        if (!found) {
+          throw new AiToolError(`No RCA with number ${number}`);
+        }
+        if (found.id === context.rcaId) {
+          throw new AiToolError(`${number} is the RCA being analysed; it is in the input.`);
+        }
+        const rca = await this.rcaService.get(found.id);
+        const outcome = `<outcome>
+Status: ${rca.status}
+Verified: ${formatSiteTime(rca.verifiedAt, this.timeZone)}
+Verification result: ${rca.verificationResult?.trim() || '(not recorded)'}
+</outcome>`;
+        return {
+          data: `<rca number="${rca.number}" title="${rca.title}">
+${formatRcaContext(rca, { analysis: true, rootCause: true, actions: true, timeZone: this.timeZone })}
+
+${outcome}
+</rca>`,
+          sources: [
+            {
+              kind: 'RCA',
+              id: rca.id,
+              number: rca.number,
+              title: rca.title,
+              assetId: rca.workOrder.asset.id,
+            },
+          ],
         };
       },
     }),
