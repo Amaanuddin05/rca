@@ -49,6 +49,8 @@ import {
   formatSiteTime,
 } from './rca-prompt-context';
 import { SimilarCasesService } from './similar-cases.service';
+import { AiToolset } from './ai.service';
+import { RcaHistoryToolsService } from './tools/rca-history-tools.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,6 +63,7 @@ export class AiAssistService {
     private readonly catalog: CatalogService,
     private readonly similarCaseFinder: SimilarCasesService,
     private readonly prisma: PrismaService,
+    private readonly historyTools: RcaHistoryToolsService,
     config: ConfigService,
   ) {
     this.timeZone = config.getOrThrow<string>('SITE_TIME_ZONE');
@@ -70,6 +73,18 @@ export class AiAssistService {
 
   private context(include: Omit<PromptContextOptions, 'timeZone'> = {}): PromptContextOptions {
     return { ...include, timeZone: this.timeZone };
+  }
+
+  /** Read-only lookups into earlier work orders and RCAs, never returning this RCA */
+  private historyToolset(rca: RcaDetailDto): AiToolset {
+    return {
+      tools: this.historyTools.tools,
+      context: {
+        rcaId: rca.id,
+        workOrderId: rca.workOrder.id,
+        assetClassId: rca.workOrder.asset.assetClass.id,
+      },
+    };
   }
 
   private fullContext(rca: RcaDetailDto): string {
@@ -115,7 +130,7 @@ export class AiAssistService {
 
   async nextWhy(rcaId: string): Promise<NextWhyResponseDto> {
     const rca = await this.rcaService.get(rcaId);
-    const { interactionId, output } = await this.ai.run({
+    const { interactionId, output, sources } = await this.ai.run({
       prompt: nextWhyPrompt,
       schema: nextWhySchema,
       userMessage: formatRcaContext(
@@ -123,13 +138,14 @@ export class AiAssistService {
         this.context({ analysis: true }),
       ),
       rcaId,
+      tools: this.historyToolset(rca),
     });
-    return { interactionId, suggestion: output };
+    return { interactionId, suggestion: output, sources };
   }
 
   async fishboneCauses(rcaId: string): Promise<FishboneCausesResponseDto> {
     const rca = await this.rcaService.get(rcaId);
-    const { interactionId, output } = await this.ai.run({
+    const { interactionId, output, sources } = await this.ai.run({
       prompt: fishboneCausesPrompt,
       schema: fishboneCausesSchema,
       userMessage: formatRcaContext(
@@ -137,8 +153,9 @@ export class AiAssistService {
         this.context({ analysis: true }),
       ),
       rcaId,
+      tools: this.historyToolset(rca),
     });
-    return { interactionId, suggestion: output.causes };
+    return { interactionId, suggestion: output.causes, sources };
   }
 
   async faultTreeEvents(rcaId: string, parentNodeId: string): Promise<FaultTreeEventsResponseDto> {
@@ -150,13 +167,14 @@ export class AiAssistService {
     if (target.type === FaultTreeNodeType.BASIC) {
       throw new BadRequestException('Basic events are not developed further');
     }
-    const { interactionId, output } = await this.ai.run({
+    const { interactionId, output, sources } = await this.ai.run({
       prompt: faultTreeEventsPrompt,
       schema: faultTreeEventsSchema,
       userMessage: `${formatRcaContext(rca, this.context())}\n\n<fault_tree>\n${formatFaultTree(rca) || '(empty)'}\n</fault_tree>\n\n${describeTargetEvent(rca, target)}`,
       rcaId,
+      tools: this.historyToolset(rca),
     });
-    return { interactionId, suggestion: { parentNodeId, ...output } };
+    return { interactionId, suggestion: { parentNodeId, ...output }, sources };
   }
 
   async failureCodes(rcaId: string): Promise<FailureCodesResponseDto> {

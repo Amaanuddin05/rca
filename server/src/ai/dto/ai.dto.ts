@@ -15,6 +15,7 @@ import {
 import { FailureCodeDto } from '../../catalog/catalog.dto';
 import { UserRefDto } from '../../users/users.dto';
 import { QUALITY_CRITERIA } from '../prompts/quality-check.prompt';
+import { AI_SOURCE_KINDS, type AiSourceKind } from '../tools/ai-tool';
 
 const AI_LEVELS = ['LOW', 'MEDIUM', 'HIGH'] as const;
 type AiLevel = (typeof AI_LEVELS)[number];
@@ -107,6 +108,18 @@ export class MethodRecommendationResponseDto {
   suggestion!: MethodRecommendationSuggestionDto;
 }
 
+/** An earlier work order or RCA that Claude looked up and relied on */
+export class AiSourceDto {
+  @ApiProperty({ enum: AI_SOURCE_KINDS, enumName: 'AiSourceKind' })
+  kind!: AiSourceKind;
+  id!: string;
+  /** WO-1042 or RCA-0001 */
+  number!: string;
+  title!: string;
+  /** Asset of the record; its page lists the full history */
+  assetId!: string;
+}
+
 export class NextWhySuggestionDto {
   question!: string;
   answerHypothesis!: string;
@@ -118,6 +131,8 @@ export class NextWhySuggestionDto {
 export class NextWhyResponseDto {
   interactionId!: string;
   suggestion!: NextWhySuggestionDto;
+  /** Earlier records the suggestion relies on */
+  sources!: AiSourceDto[];
 }
 
 export class FishboneCauseSuggestionDto {
@@ -132,6 +147,8 @@ export class FishboneCauseSuggestionDto {
 export class FishboneCausesResponseDto {
   interactionId!: string;
   suggestion!: FishboneCauseSuggestionDto[];
+  /** Earlier records the suggestion relies on */
+  sources!: AiSourceDto[];
 }
 
 export class FaultTreeEventSuggestionDto {
@@ -152,6 +169,8 @@ export class FaultTreeEventsSuggestionDto {
 export class FaultTreeEventsResponseDto {
   interactionId!: string;
   suggestion!: FaultTreeEventsSuggestionDto;
+  /** Earlier records the suggestion relies on */
+  sources!: AiSourceDto[];
 }
 
 export class SuggestedFailureCodeDto {
