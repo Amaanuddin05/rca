@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiKnowledgeService } from './ai-knowledge.service';
 import { AiService, redactSecrets } from './ai.service';
 import { PromptDefinition } from './prompts/prompt-definition';
+import { AiTool, AiToolError } from './tools/ai-tool';
 
 const prompt: PromptDefinition = {
   feature: AiFeature.MANAGER_SUMMARY,
@@ -136,6 +137,110 @@ describe('AiService', () => {
     const logged = String(loggedData().errorMessage);
     expect(logged).not.toContain('sk-ant');
     expect(logged).not.toContain('TAIL456');
+  });
+});
+
+describe('AiService with history tools', () => {
+  const create = jest.fn().mockResolvedValue({ id: 'interaction-1' });
+  const prisma = { aiInteraction: { create } } as unknown as PrismaService;
+  const knowledge = {
+    getSystemText: jest.fn().mockResolvedValue('knowledge'),
+  } as unknown as AiKnowledgeService;
+  const config = { getOrThrow: () => 'claude-sonnet-5-5' } as unknown as ConfigService;
+  const send = jest.fn();
+  const client = { messages: { create: send } } as unknown as Anthropic;
+  const service = new AiService(client, config, prisma, knowledge);
+  const execute = jest.fn();
+  const tool: AiTool = {
+    name: 'get_asset_history',
+    description: 'History',
+    inputSchema: z.strictObject({ assetTag: z.string() }),
+    execute,
+  };
+  const context = { rcaId: 'rca-1', workOrderId: 'wo-1', assetClassId: 'class-1' };
+  const run = () =>
+    service.run({
+      prompt,
+      schema,
+      userMessage: 'context',
+      rcaId: 'rca-1',
+      tools: { tools: [tool], context },
+    });
+  const usage = { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 2000 };
+  const toolCall = (id: string) => ({
+    model: 'claude-sonnet-5-5',
+    stop_reason: 'tool_use',
+    usage,
+    content: [{ type: 'tool_use', id, name: 'get_asset_history', input: { assetTag: 'AHU-03' } }],
+  });
+  const final = {
+    model: 'claude-sonnet-5-5',
+    stop_reason: 'end_turn',
+    usage,
+    content: [{ type: 'text', text: JSON.stringify({ headline: 'H', summary: 'S' }) }],
+  };
+  const requests = () =>
+    (send.mock.calls as [Anthropic.MessageCreateParamsNonStreaming][]).map(([r]) => r);
+  const loggedData = () => (create.mock.calls as [{ data: Record<string, unknown> }][])[0][0].data;
+
+  beforeEach(() => {
+    create.mockClear();
+    send.mockReset();
+    execute.mockReset();
+  });
+
+  it('runs a tool call, sends the result back and sums the usage', async () => {
+    send.mockResolvedValueOnce(toolCall('call-1')).mockResolvedValueOnce(final);
+    execute.mockResolvedValue({ data: { earlierWorkOrders: [] }, sources: [] });
+
+    await expect(run()).resolves.toMatchObject({ output: { headline: 'H', summary: 'S' } });
+
+    expect(execute).toHaveBeenCalledWith({ assetTag: 'AHU-03' }, context);
+    const [first, second] = requests();
+    expect(first.tools?.[0]).toMatchObject({ name: 'get_asset_history' });
+    expect((first.system as Anthropic.TextBlockParam[]).at(-1)?.text).toContain('History lookups');
+    expect(second.messages.at(-1)).toEqual({
+      role: 'user',
+      content: [
+        { type: 'tool_result', tool_use_id: 'call-1', content: '{"earlierWorkOrders":[]}' },
+      ],
+    });
+    expect(loggedData()).toMatchObject({
+      promptVersion: 'test@1+kb-1+history-tools@1',
+      inputTokens: 200,
+      cacheReadTokens: 4000,
+    });
+  });
+
+  it('returns a failed lookup to Claude as an error result', async () => {
+    send.mockResolvedValueOnce(toolCall('call-1')).mockResolvedValueOnce(final);
+    execute.mockRejectedValue(new AiToolError('No asset with tag AHU-03'));
+
+    await run();
+
+    expect(requests()[1].messages.at(-1)).toEqual({
+      role: 'user',
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: 'call-1',
+          content: 'No asset with tag AHU-03',
+          is_error: true,
+        },
+      ],
+    });
+  });
+
+  it('tells Claude to answer after four rounds and fails if it keeps calling tools', async () => {
+    send.mockResolvedValue(toolCall('call-n'));
+    execute.mockResolvedValue({ data: [], sources: [] });
+
+    await expect(run()).rejects.toMatchObject({ status: HttpStatus.BAD_GATEWAY });
+
+    expect(execute).toHaveBeenCalledTimes(4);
+    expect(send).toHaveBeenCalledTimes(6);
+    expect(JSON.stringify(requests()[5].messages.at(-1))).toContain('Lookup limit reached');
+    expect(loggedData()).toMatchObject({ outcome: AiOutcome.FAILED, inputTokens: 600 });
   });
 });
 

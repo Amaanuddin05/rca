@@ -17,14 +17,27 @@ import { AiOutcome } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiKnowledgeService } from './ai-knowledge.service';
 import { ANTHROPIC_CLIENT } from './anthropic.provider';
+import { HISTORY_TOOLS_INSTRUCTIONS, HISTORY_TOOLS_VERSION } from './prompts/history-tools.prompt';
 import { PromptDefinition } from './prompts/prompt-definition';
 import { RCA_KNOWLEDGE_VERSION } from './prompts/rca-knowledge';
+import { AiTool, AiToolContext, AiToolError, toToolParam, toolResultText } from './tools/ai-tool';
+
+/** Rounds of tool calls before Claude is told to answer with what it has */
+const MAX_TOOL_ROUNDS = 4;
+const TOOL_LIMIT_MESSAGE = 'Lookup limit reached. Answer now with the information you have.';
 
 export interface AiRunRequest<S extends z.ZodType> {
   prompt: PromptDefinition;
   schema: S;
   userMessage: string;
   rcaId: string;
+  /** Read-only tools Claude may call before it answers */
+  tools?: AiToolset;
+}
+
+export interface AiToolset {
+  tools: AiTool[];
+  context: AiToolContext;
 }
 
 export interface AiRunResult<T> {
@@ -37,7 +50,6 @@ class AiCallFailure extends Error {
   constructor(
     readonly httpError: HttpException,
     readonly logMessage: string,
-    readonly response?: Anthropic.Message,
   ) {
     super(logMessage);
   }
@@ -70,14 +82,19 @@ export class AiService {
   }
 
   async run<S extends z.ZodType>(request: AiRunRequest<S>): Promise<AiRunResult<z.infer<S>>> {
-    if (!this.client) {
+    const client = this.client;
+    if (!client) {
       throw new ServiceUnavailableException(
         'The AI assistant is not configured. You can continue without it.',
       );
     }
-    const { prompt, schema, userMessage, rcaId } = request;
+    const { prompt, schema, userMessage, rcaId, tools: toolset } = request;
     const model = this.modelFor(prompt);
-    const promptVersion = `${prompt.version}+${RCA_KNOWLEDGE_VERSION}`;
+    const promptVersion = [
+      prompt.version,
+      RCA_KNOWLEDGE_VERSION,
+      ...(toolset ? [HISTORY_TOOLS_VERSION] : []),
+    ].join('+');
     const requestLog: Prisma.InputJsonValue = {
       model,
       effort: prompt.effort,
@@ -85,20 +102,47 @@ export class AiService {
       userMessage,
     };
     const startedAt = Date.now();
+    const usage = new UsageTotals();
 
     try {
       const systemKnowledge = await this.knowledge.getSystemText();
-      const message = await this.client.messages.create({
-        model,
-        max_tokens: prompt.maxTokens,
-        system: [
-          // Long fixed block first and cached; feature instructions after the breakpoint.
-          { type: 'text', text: systemKnowledge, cache_control: { type: 'ephemeral' } },
-          { type: 'text', text: prompt.instructions },
-        ],
-        messages: [{ role: 'user', content: userMessage }],
-        output_config: { effort: prompt.effort, format: zodOutputFormat(schema) },
-      });
+      const system: Anthropic.TextBlockParam[] = [
+        // Tools and the long fixed block first and cached; feature instructions after the breakpoint.
+        { type: 'text', text: systemKnowledge, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: prompt.instructions },
+        ...(toolset ? [{ type: 'text' as const, text: HISTORY_TOOLS_INSTRUCTIONS }] : []),
+      ];
+      const tools = toolset?.tools.map(toToolParam);
+      const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userMessage }];
+      const send = async () =>
+        usage.add(
+          await client.messages.create({
+            model,
+            max_tokens: prompt.maxTokens,
+            system,
+            ...(tools && { tools }),
+            messages,
+            output_config: { effort: prompt.effort, format: zodOutputFormat(schema) },
+          }),
+        );
+
+      let message = await send();
+      for (let round = 1; toolset && message.stop_reason === 'tool_use'; round += 1) {
+        if (round > MAX_TOOL_ROUNDS + 1) {
+          throw new AiCallFailure(
+            new BadGatewayException(
+              'The AI assistant did not finish its lookups. Please try again.',
+            ),
+            `still calling tools after ${MAX_TOOL_ROUNDS} rounds`,
+          );
+        }
+        messages.push({ role: 'assistant', content: message.content });
+        messages.push({
+          role: 'user',
+          content: await this.runTools(message, toolset, round > MAX_TOOL_ROUNDS),
+        });
+        message = await send();
+      }
       const output = this.validatedOutput(message, schema);
 
       const interaction = await this.prisma.aiInteraction.create({
@@ -109,7 +153,7 @@ export class AiService {
           model: message.model,
           request: requestLog,
           response: output as Prisma.InputJsonValue,
-          ...usageFields(message),
+          ...usage.fields(),
           latencyMs: Date.now() - startedAt,
           outcome: AiOutcome.PENDING,
         },
@@ -127,7 +171,7 @@ export class AiService {
           model,
           request: requestLog,
           errorMessage: failure.logMessage,
-          ...(failure.response && usageFields(failure.response)),
+          ...(usage.calls > 0 && usage.fields()),
           latencyMs: Date.now() - startedAt,
           outcome: AiOutcome.FAILED,
         },
@@ -136,19 +180,58 @@ export class AiService {
     }
   }
 
+  /**
+   * Runs the tool calls of one response together and returns their results in
+   * one user message. A failed lookup goes back to Claude as an error result.
+   */
+  private runTools(
+    message: Anthropic.Message,
+    toolset: AiToolset,
+    limitReached: boolean,
+  ): Promise<Anthropic.ToolResultBlockParam[]> {
+    const calls = message.content.filter((block) => block.type === 'tool_use');
+    return Promise.all(
+      calls.map(async (call): Promise<Anthropic.ToolResultBlockParam> => {
+        const result = (content: string, isError = false): Anthropic.ToolResultBlockParam => ({
+          type: 'tool_result',
+          tool_use_id: call.id,
+          content,
+          ...(isError && { is_error: true }),
+        });
+        if (limitReached) {
+          return result(TOOL_LIMIT_MESSAGE, true);
+        }
+        try {
+          const tool = toolset.tools.find((candidate) => candidate.name === call.name);
+          if (!tool) {
+            throw new AiToolError(`Unknown tool ${call.name}`);
+          }
+          const { data } = await tool.execute(call.input, toolset.context);
+          return result(toolResultText(data));
+        } catch (error) {
+          if (error instanceof AiToolError) {
+            return result(error.message, true);
+          }
+          this.logger.warn(
+            `${call.name} failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+          );
+          return result('The lookup failed. Continue without it.', true);
+        }
+      }),
+    );
+  }
+
   private validatedOutput<S extends z.ZodType>(message: Anthropic.Message, schema: S): z.infer<S> {
     if (message.stop_reason === 'refusal') {
       throw new AiCallFailure(
         new UnprocessableEntityException('The AI assistant declined this request.'),
         'stop_reason refusal',
-        message,
       );
     }
     if (message.stop_reason === 'max_tokens') {
       throw new AiCallFailure(
         new BadGatewayException('The AI answer was too long. Please try again.'),
         'stop_reason max_tokens',
-        message,
       );
     }
     // Validate the JSON answer, so the stored and returned output always matches the schema.
@@ -157,7 +240,6 @@ export class AiService {
       throw new AiCallFailure(
         new BadGatewayException('The AI answer had an unexpected format. Please try again.'),
         `invalid output: ${parsed.error.message}`,
-        message,
       );
     }
     return parsed.data;
@@ -180,13 +262,31 @@ function parseAnswer(message: Anthropic.Message): unknown {
   }
 }
 
-function usageFields(message: Anthropic.Message) {
-  return {
-    inputTokens: message.usage.input_tokens,
-    outputTokens: message.usage.output_tokens,
-    cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-    cacheCreationTokens: message.usage.cache_creation_input_tokens ?? 0,
-  };
+/** Token usage summed over all requests of one AI run (one per tool round). */
+class UsageTotals {
+  calls = 0;
+  private input = 0;
+  private output = 0;
+  private cacheRead = 0;
+  private cacheCreation = 0;
+
+  add(message: Anthropic.Message): Anthropic.Message {
+    this.calls += 1;
+    this.input += message.usage.input_tokens;
+    this.output += message.usage.output_tokens;
+    this.cacheRead += message.usage.cache_read_input_tokens ?? 0;
+    this.cacheCreation += message.usage.cache_creation_input_tokens ?? 0;
+    return message;
+  }
+
+  fields() {
+    return {
+      inputTokens: this.input,
+      outputTokens: this.output,
+      cacheReadTokens: this.cacheRead,
+      cacheCreationTokens: this.cacheCreation,
+    };
+  }
 }
 
 function toFailure(error: unknown): AiCallFailure {
