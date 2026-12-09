@@ -88,7 +88,7 @@ export class AiService {
 
     try {
       const systemKnowledge = await this.knowledge.getSystemText();
-      const message = await this.client.messages.parse({
+      const message = await this.client.messages.create({
         model,
         max_tokens: prompt.maxTokens,
         system: [
@@ -136,10 +136,7 @@ export class AiService {
     }
   }
 
-  private validatedOutput<S extends z.ZodType>(
-    message: Anthropic.Message & { parsed_output: unknown },
-    schema: S,
-  ): z.infer<S> {
+  private validatedOutput<S extends z.ZodType>(message: Anthropic.Message, schema: S): z.infer<S> {
     if (message.stop_reason === 'refusal') {
       throw new AiCallFailure(
         new UnprocessableEntityException('The AI assistant declined this request.'),
@@ -154,8 +151,8 @@ export class AiService {
         message,
       );
     }
-    // Validate again so the stored and returned output always matches the schema.
-    const parsed = schema.safeParse(message.parsed_output);
+    // Validate the JSON answer, so the stored and returned output always matches the schema.
+    const parsed = schema.safeParse(parseAnswer(message));
     if (!parsed.success) {
       throw new AiCallFailure(
         new BadGatewayException('The AI answer had an unexpected format. Please try again.'),
@@ -164,6 +161,22 @@ export class AiService {
       );
     }
     return parsed.data;
+  }
+}
+
+/**
+ * The structured answer is the last text block. Text before a tool call is not
+ * part of it, so the blocks are not parsed one by one.
+ */
+function parseAnswer(message: Anthropic.Message): unknown {
+  const answer = message.content.filter((block) => block.type === 'text').at(-1);
+  if (!answer) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(answer.text);
+  } catch {
+    return undefined;
   }
 }
 

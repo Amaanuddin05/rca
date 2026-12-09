@@ -28,9 +28,13 @@ function message(overrides: Record<string, unknown>) {
       cache_read_input_tokens: 2000,
       cache_creation_input_tokens: 0,
     },
-    parsed_output: { headline: 'AHU-03 tripped', summary: 'Belt check missing.' },
+    content: [answer({ headline: 'AHU-03 tripped', summary: 'Belt check missing.' })],
     ...overrides,
   };
+}
+
+function answer(value: unknown) {
+  return { type: 'text', text: JSON.stringify(value) };
 }
 
 describe('AiService', () => {
@@ -43,21 +47,21 @@ describe('AiService', () => {
     getOrThrow: (key: string) =>
       key === 'AI_MODEL_DEFAULT' ? 'claude-sonnet-5-5' : 'claude-opus-5-5',
   } as unknown as ConfigService;
-  const parse = jest.fn();
-  const client = { messages: { parse } } as unknown as Anthropic;
+  const send = jest.fn();
+  const client = { messages: { create: send } } as unknown as Anthropic;
   const service = new AiService(client, config, prisma, knowledge);
   const run = () => service.run({ prompt, schema, userMessage: 'context', rcaId: 'rca-1' });
   const sentRequest = () =>
-    (parse.mock.calls as [Anthropic.MessageCreateParamsNonStreaming][])[0][0];
+    (send.mock.calls as [Anthropic.MessageCreateParamsNonStreaming][])[0][0];
   const loggedData = () => (create.mock.calls as [{ data: Record<string, unknown> }][])[0][0].data;
 
   beforeEach(() => {
     create.mockClear();
-    parse.mockReset();
+    send.mockReset();
   });
 
   it('sends a cached knowledge block and logs a pending interaction with usage', async () => {
-    parse.mockResolvedValue(message({}));
+    send.mockResolvedValue(message({}));
 
     const result = await run();
 
@@ -81,7 +85,7 @@ describe('AiService', () => {
   });
 
   it('logs a refusal as failed and returns 422', async () => {
-    parse.mockResolvedValue(message({ stop_reason: 'refusal', parsed_output: null }));
+    send.mockResolvedValue(message({ stop_reason: 'refusal', content: [] }));
 
     await expect(run()).rejects.toMatchObject({ status: HttpStatus.UNPROCESSABLE_ENTITY });
     expect(loggedData()).toMatchObject({
@@ -91,14 +95,20 @@ describe('AiService', () => {
   });
 
   it('rejects output that does not match the schema', async () => {
-    parse.mockResolvedValue(message({ parsed_output: { headline: 42 } }));
+    send.mockResolvedValue(message({ content: [answer({ headline: 42 })] }));
 
     await expect(run()).rejects.toMatchObject({ status: HttpStatus.BAD_GATEWAY });
     expect(loggedData().outcome).toBe(AiOutcome.FAILED);
   });
 
+  it('rejects an answer that is not JSON', async () => {
+    send.mockResolvedValue(message({ content: [{ type: 'text', text: 'Sure, here it is' }] }));
+
+    await expect(run()).rejects.toMatchObject({ status: HttpStatus.BAD_GATEWAY });
+  });
+
   it('maps rate limits to 429 so the UI can ask the user to retry', async () => {
-    parse.mockRejectedValue(
+    send.mockRejectedValue(
       new Anthropic.RateLimitError(429, undefined, 'rate limited', new Headers()),
     );
 
@@ -116,7 +126,7 @@ describe('AiService', () => {
   });
 
   it('never logs credentials echoed in an error message', async () => {
-    parse.mockRejectedValue(
+    send.mockRejectedValue(
       new TypeError(
         ['Headers.append: "Bearer sk-ant-secret-123', 'TAIL456" is an invalid value.'].join('\n'),
       ),
