@@ -69,6 +69,8 @@ describe('AiService', () => {
     expect(result).toEqual({
       interactionId: 'interaction-1',
       output: { headline: 'AHU-03 tripped', summary: 'Belt check missing.' },
+      sources: [],
+      consulted: [],
     });
     const request = sentRequest();
     expect(request.model).toBe('claude-sonnet-5-5');
@@ -173,11 +175,24 @@ describe('AiService with history tools', () => {
     usage,
     content: [{ type: 'tool_use', id, name: 'get_asset_history', input: { assetTag: 'AHU-03' } }],
   });
-  const final = {
+  const finalAnswer = (sourcesUsed: string[] = []) => ({
     model: 'claude-sonnet-5-5',
     stop_reason: 'end_turn',
     usage,
-    content: [{ type: 'text', text: JSON.stringify({ headline: 'H', summary: 'S' }) }],
+    content: [
+      {
+        type: 'text',
+        text: JSON.stringify({ answer: { headline: 'H', summary: 'S' }, sourcesUsed }),
+      },
+    ],
+  });
+  const final = finalAnswer();
+  const wo0987 = {
+    kind: 'WORK_ORDER' as const,
+    id: 'wo-0987',
+    number: 'WO-0987',
+    title: 'Belt squeal',
+    assetId: 'asset-1',
   };
   const requests = () =>
     (send.mock.calls as [Anthropic.MessageCreateParamsNonStreaming][]).map(([r]) => r);
@@ -210,6 +225,18 @@ describe('AiService with history tools', () => {
       inputTokens: 200,
       cacheReadTokens: 4000,
     });
+  });
+
+  it('returns only cited records that a tool really returned', async () => {
+    send
+      .mockResolvedValueOnce(toolCall('call-1'))
+      .mockResolvedValueOnce(finalAnswer(['wo-0987', 'WO-0987', 'RCA-0099']));
+    execute.mockResolvedValue({ data: {}, sources: [wo0987] });
+
+    const result = await run();
+
+    expect(result.sources).toEqual([wo0987]);
+    expect(result.consulted).toEqual([wo0987]);
   });
 
   it('returns a failed lookup to Claude as an error result', async () => {

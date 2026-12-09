@@ -20,7 +20,14 @@ import { ANTHROPIC_CLIENT } from './anthropic.provider';
 import { HISTORY_TOOLS_INSTRUCTIONS, HISTORY_TOOLS_VERSION } from './prompts/history-tools.prompt';
 import { PromptDefinition } from './prompts/prompt-definition';
 import { RCA_KNOWLEDGE_VERSION } from './prompts/rca-knowledge';
-import { AiTool, AiToolContext, AiToolError, toToolParam, toolResultText } from './tools/ai-tool';
+import {
+  AiSource,
+  AiTool,
+  AiToolContext,
+  AiToolError,
+  toToolParam,
+  toolResultText,
+} from './tools/ai-tool';
 
 /** Rounds of tool calls before Claude is told to answer with what it has */
 const MAX_TOOL_ROUNDS = 4;
@@ -43,6 +50,10 @@ export interface AiToolset {
 export interface AiRunResult<T> {
   interactionId: string;
   output: T;
+  /** Looked-up records the answer relies on, as Claude listed them in sourcesUsed */
+  sources: AiSource[];
+  /** Every record the tools returned during this run */
+  consulted: AiSource[];
 }
 
 /** Turns a failed call into an error message for the log and a clean HTTP error for the UI. */
@@ -113,6 +124,9 @@ export class AiService {
         ...(toolset ? [{ type: 'text' as const, text: HISTORY_TOOLS_INSTRUCTIONS }] : []),
       ];
       const tools = toolset?.tools.map(toToolParam);
+      // With tools, Claude also lists the records its answer relies on.
+      const outputSchema = toolset ? withSourcesUsed(schema) : schema;
+      const consulted = new Map<string, AiSource>();
       const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userMessage }];
       const send = async () =>
         usage.add(
@@ -122,7 +136,7 @@ export class AiService {
             system,
             ...(tools && { tools }),
             messages,
-            output_config: { effort: prompt.effort, format: zodOutputFormat(schema) },
+            output_config: { effort: prompt.effort, format: zodOutputFormat(outputSchema) },
           }),
         );
 
@@ -139,11 +153,23 @@ export class AiService {
         messages.push({ role: 'assistant', content: message.content });
         messages.push({
           role: 'user',
-          content: await this.runTools(message, toolset, round > MAX_TOOL_ROUNDS),
+          content: await this.runTools(message, toolset, round > MAX_TOOL_ROUNDS, consulted),
         });
         message = await send();
       }
-      const output = this.validatedOutput(message, schema);
+      let output: z.infer<S>;
+      let sources: AiSource[] = [];
+      if (toolset) {
+        // The schema above validated this shape; TypeScript cannot follow the generic wrapper.
+        const answer = this.validatedOutput(message, withSourcesUsed(schema)) as {
+          answer: z.infer<S>;
+          sourcesUsed: string[];
+        };
+        output = answer.answer;
+        sources = citedSources(answer.sourcesUsed, consulted);
+      } else {
+        output = this.validatedOutput(message, schema);
+      }
 
       const interaction = await this.prisma.aiInteraction.create({
         data: {
@@ -159,7 +185,12 @@ export class AiService {
         },
         select: { id: true },
       });
-      return { interactionId: interaction.id, output };
+      return {
+        interactionId: interaction.id,
+        output,
+        sources,
+        consulted: [...consulted.values()],
+      };
     } catch (error) {
       const failure = toFailure(error);
       this.logger.warn(`${prompt.feature} failed: ${failure.logMessage}`);
@@ -188,6 +219,7 @@ export class AiService {
     message: Anthropic.Message,
     toolset: AiToolset,
     limitReached: boolean,
+    consulted: Map<string, AiSource>,
   ): Promise<Anthropic.ToolResultBlockParam[]> {
     const calls = message.content.filter((block) => block.type === 'tool_use');
     return Promise.all(
@@ -206,7 +238,10 @@ export class AiService {
           if (!tool) {
             throw new AiToolError(`Unknown tool ${call.name}`);
           }
-          const { data } = await tool.execute(call.input, toolset.context);
+          const { data, sources } = await tool.execute(call.input, toolset.context);
+          for (const source of sources) {
+            consulted.set(source.number.toUpperCase(), source);
+          }
           return result(toolResultText(data));
         } catch (error) {
           if (error instanceof AiToolError) {
@@ -260,6 +295,26 @@ function parseAnswer(message: Anthropic.Message): unknown {
   } catch {
     return undefined;
   }
+}
+
+function withSourcesUsed<S extends z.ZodType>(schema: S) {
+  return z.object({ answer: schema, sourcesUsed: z.array(z.string()) });
+}
+
+/**
+ * Maps the record numbers Claude cited to records the tools really returned.
+ * A number Claude did not look up in this run is dropped.
+ */
+export function citedSources(numbers: string[], consulted: Map<string, AiSource>): AiSource[] {
+  const cited = new Map<string, AiSource>();
+  for (const number of numbers) {
+    const key = number.trim().toUpperCase();
+    const source = consulted.get(key);
+    if (source) {
+      cited.set(key, source);
+    }
+  }
+  return [...cited.values()];
 }
 
 /** Token usage summed over all requests of one AI run (one per tool round). */
