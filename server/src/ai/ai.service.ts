@@ -47,6 +47,16 @@ export interface AiToolset {
   context: AiToolContext;
 }
 
+/** One tool call as stored in the interaction log (a type alias, so it is valid JSON input). */
+export type AiLookupLog = {
+  tool: string;
+  input: Prisma.InputJsonValue;
+  /** Numbers of the records the tool returned */
+  records?: string[];
+  /** Error message sent back to Claude instead of a result */
+  error?: string;
+};
+
 export interface AiRunResult<T> {
   interactionId: string;
   output: T;
@@ -106,12 +116,15 @@ export class AiService {
       RCA_KNOWLEDGE_VERSION,
       ...(toolset ? [HISTORY_TOOLS_VERSION] : []),
     ].join('+');
-    const requestLog: Prisma.InputJsonValue = {
+    const lookups: AiLookupLog[] = [];
+    let sourcesUsed: string[] | null = null;
+    const requestLog = (): Prisma.InputJsonValue => ({
       model,
       effort: prompt.effort,
       maxTokens: prompt.maxTokens,
       userMessage,
-    };
+      ...(toolset && { lookups, sourcesUsed }),
+    });
     const startedAt = Date.now();
     const usage = new UsageTotals();
 
@@ -153,7 +166,11 @@ export class AiService {
         messages.push({ role: 'assistant', content: message.content });
         messages.push({
           role: 'user',
-          content: await this.runTools(message, toolset, round > MAX_TOOL_ROUNDS, consulted),
+          content: await this.runTools(message, toolset, {
+            limitReached: round > MAX_TOOL_ROUNDS,
+            consulted,
+            lookups,
+          }),
         });
         message = await send();
       }
@@ -166,6 +183,7 @@ export class AiService {
           sourcesUsed: string[];
         };
         output = answer.answer;
+        sourcesUsed = answer.sourcesUsed;
         sources = citedSources(answer.sourcesUsed, consulted);
       } else {
         output = this.validatedOutput(message, schema);
@@ -177,7 +195,7 @@ export class AiService {
           feature: prompt.feature,
           promptVersion,
           model: message.model,
-          request: requestLog,
+          request: requestLog(),
           response: output as Prisma.InputJsonValue,
           ...usage.fields(),
           latencyMs: Date.now() - startedAt,
@@ -200,7 +218,7 @@ export class AiService {
           feature: prompt.feature,
           promptVersion,
           model,
-          request: requestLog,
+          request: requestLog(),
           errorMessage: failure.logMessage,
           ...(usage.calls > 0 && usage.fields()),
           latencyMs: Date.now() - startedAt,
@@ -214,23 +232,30 @@ export class AiService {
   /**
    * Runs the tool calls of one response together and returns their results in
    * one user message. A failed lookup goes back to Claude as an error result.
+   * Every call is added to the lookup log in the order Claude made them.
    */
-  private runTools(
+  private async runTools(
     message: Anthropic.Message,
     toolset: AiToolset,
-    limitReached: boolean,
-    consulted: Map<string, AiSource>,
+    round: { limitReached: boolean; consulted: Map<string, AiSource>; lookups: AiLookupLog[] },
   ): Promise<Anthropic.ToolResultBlockParam[]> {
     const calls = message.content.filter((block) => block.type === 'tool_use');
-    return Promise.all(
-      calls.map(async (call): Promise<Anthropic.ToolResultBlockParam> => {
-        const result = (content: string, isError = false): Anthropic.ToolResultBlockParam => ({
-          type: 'tool_result',
-          tool_use_id: call.id,
-          content,
-          ...(isError && { is_error: true }),
-        });
-        if (limitReached) {
+    const outcomes = await Promise.all(
+      calls.map(async (call) => {
+        const lookup: AiLookupLog = { tool: call.name, input: call.input as Prisma.InputJsonValue };
+        const result = (content: string, isError = false) => {
+          if (isError) {
+            lookup.error = content;
+          }
+          const block: Anthropic.ToolResultBlockParam = {
+            type: 'tool_result',
+            tool_use_id: call.id,
+            content,
+            ...(isError && { is_error: true }),
+          };
+          return { block, lookup };
+        };
+        if (round.limitReached) {
           return result(TOOL_LIMIT_MESSAGE, true);
         }
         try {
@@ -240,20 +265,23 @@ export class AiService {
           }
           const { data, sources } = await tool.execute(call.input, toolset.context);
           for (const source of sources) {
-            consulted.set(source.number.toUpperCase(), source);
+            round.consulted.set(source.number.toUpperCase(), source);
           }
+          lookup.records = sources.map((source) => source.number);
           return result(toolResultText(data));
         } catch (error) {
           if (error instanceof AiToolError) {
             return result(error.message, true);
           }
           this.logger.warn(
-            `${call.name} failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+            `${call.name} failed: ${error instanceof Error ? redactSecrets(error.message) : 'unknown error'}`,
           );
           return result('The lookup failed. Continue without it.', true);
         }
       }),
     );
+    round.lookups.push(...outcomes.map(({ lookup }) => lookup));
+    return outcomes.map(({ block }) => block);
   }
 
   private validatedOutput<S extends z.ZodType>(message: Anthropic.Message, schema: S): z.infer<S> {

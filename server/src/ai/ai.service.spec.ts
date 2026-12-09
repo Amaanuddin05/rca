@@ -237,6 +237,10 @@ describe('AiService with history tools', () => {
 
     expect(result.sources).toEqual([wo0987]);
     expect(result.consulted).toEqual([wo0987]);
+    expect(loggedData().request).toMatchObject({
+      lookups: [{ tool: 'get_asset_history', input: { assetTag: 'AHU-03' }, records: ['WO-0987'] }],
+      sourcesUsed: ['wo-0987', 'WO-0987', 'RCA-0099'],
+    });
   });
 
   it('returns a failed lookup to Claude as an error result', async () => {
@@ -245,6 +249,9 @@ describe('AiService with history tools', () => {
 
     await run();
 
+    expect(loggedData().request).toMatchObject({
+      lookups: [{ tool: 'get_asset_history', error: 'No asset with tag AHU-03' }],
+    });
     expect(requests()[1].messages.at(-1)).toEqual({
       role: 'user',
       content: [
