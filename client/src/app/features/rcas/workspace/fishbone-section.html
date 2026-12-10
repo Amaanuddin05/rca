@@ -13,6 +13,7 @@
     <app-ai-suggestion-card
       heading="Possible causes"
       acceptLabel="Add selected causes"
+      [sources]="draft.sources"
       (accept)="accept(draft)"
       (discard)="discard(draft)"
     >

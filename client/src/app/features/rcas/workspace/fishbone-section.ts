@@ -124,12 +124,12 @@ export class FishboneSection {
   protected askAi(): void {
     this.asking.set(true);
     this.aiApi.suggestFishboneCauses({ id: this.store.requireId() }).subscribe({
-      next: ({ interactionId, suggestion }) => {
+      next: ({ interactionId, suggestion, sources }) => {
         const selectable = suggestion.map((cause) => ({
           ...cause,
           selected: cause.likelihood !== 'LOW',
         }));
-        this.suggestion.set(createAiDraft(interactionId, selectable));
+        this.suggestion.set(createAiDraft(interactionId, selectable, sources));
         this.asking.set(false);
       },
       error: () => this.asking.set(false),

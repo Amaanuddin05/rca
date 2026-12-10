@@ -162,12 +162,16 @@ export class FaultTreeSection {
         faultTreeEventsRequestDto: { parentNodeId: node.id },
       })
       .subscribe({
-        next: ({ interactionId, suggestion }) => {
+        next: ({ interactionId, suggestion, sources }) => {
           this.suggestion.set(
-            createAiDraft(interactionId, {
-              ...suggestion,
-              events: suggestion.events.map((event) => ({ ...event, selected: true })),
-            }),
+            createAiDraft(
+              interactionId,
+              {
+                ...suggestion,
+                events: suggestion.events.map((event) => ({ ...event, selected: true })),
+              },
+              sources,
+            ),
           );
           this.askingFor.set(null);
         },

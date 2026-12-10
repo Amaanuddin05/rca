@@ -13,6 +13,7 @@
     <app-ai-suggestion-card
       [heading]="'Events below: ' + parentLabel(draft.edit.parentNodeId)"
       acceptLabel="Add selected events"
+      [sources]="draft.sources"
       (accept)="accept(draft)"
       (discard)="discard(draft)"
     >

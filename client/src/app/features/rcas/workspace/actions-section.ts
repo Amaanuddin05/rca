@@ -156,7 +156,7 @@ export class ActionsSection {
   protected askAi(): void {
     this.asking.set(true);
     this.aiApi.suggestActions({ id: this.store.requireId() }).subscribe({
-      next: ({ interactionId, suggestion }) => {
+      next: ({ interactionId, suggestion, sources }) => {
         const actions: SuggestedAction[] = suggestion.map((action) => ({
           selected: true,
           type: action.type,
@@ -166,7 +166,7 @@ export class ActionsSection {
           dueDate: new Date(action.dueDate),
           alreadyDone: action.alreadyDone,
         }));
-        this.suggestion.set(createAiDraft(interactionId, actions));
+        this.suggestion.set(createAiDraft(interactionId, actions, sources));
         this.asking.set(false);
       },
       error: () => this.asking.set(false),

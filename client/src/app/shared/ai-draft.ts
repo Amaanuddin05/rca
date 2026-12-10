@@ -1,3 +1,4 @@
+import { AiSourceDto } from '../core/api';
 /**
  * An AI suggestion while the user reviews it: the original answer is kept so
  * we can record whether the user changed it before accepting.
@@ -7,10 +8,16 @@ export interface AiDraft<T> {
   original: T;
   /** Editable copy bound to the form */
   edit: T;
+  /** Earlier records the suggestion relies on */
+  sources: AiSourceDto[];
 }
 
-export function createAiDraft<T>(interactionId: string | null, suggestion: T): AiDraft<T> {
-  return { interactionId, original: suggestion, edit: structuredClone(suggestion) };
+export function createAiDraft<T>(
+  interactionId: string | null,
+  suggestion: T,
+  sources: AiSourceDto[] = [],
+): AiDraft<T> {
+  return { interactionId, original: suggestion, edit: structuredClone(suggestion), sources };
 }
 
 export function isEdited<T>(draft: AiDraft<T>): boolean {

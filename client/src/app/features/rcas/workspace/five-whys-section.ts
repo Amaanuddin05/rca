@@ -94,8 +94,8 @@ export class FiveWhysSection {
   protected askAi(): void {
     this.asking.set(true);
     this.aiApi.suggestNextWhy({ id: this.store.requireId() }).subscribe({
-      next: ({ interactionId, suggestion }) => {
-        this.suggestion.set(createAiDraft(interactionId, suggestion));
+      next: ({ interactionId, suggestion, sources }) => {
+        this.suggestion.set(createAiDraft(interactionId, suggestion, sources));
         this.asking.set(false);
       },
       error: () => this.asking.set(false),
