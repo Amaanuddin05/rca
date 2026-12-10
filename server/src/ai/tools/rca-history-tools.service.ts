@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
-import { formatRcaNumber } from '../../common/rca-number';
+import { formatRcaNumber, parseRcaNumber } from '../../common/rca-number';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RcaService } from '../../rca/rca.service';
@@ -167,13 +167,11 @@ export class RcaHistoryToolsService {
         number: z.string().describe('RCA number, for example RCA-0001'),
       }),
       run: async ({ number }, context) => {
-        const sequence = /^RCA-(\d+)$/i.exec(number.trim())?.[1];
-        const found = sequence
-          ? await this.prisma.rca.findUnique({
-              where: { sequence: Number(sequence) },
-              select: { id: true },
-            })
-          : null;
+        const sequence = parseRcaNumber(number);
+        const found =
+          sequence === null
+            ? null
+            : await this.prisma.rca.findUnique({ where: { sequence }, select: { id: true } });
         if (!found) {
           throw new AiToolError(`No RCA with number ${number}`);
         }

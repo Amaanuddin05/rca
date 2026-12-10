@@ -238,6 +238,8 @@ export class SimilarCasesResponseDto {
   /** Number of earlier RCAs found by full-text search and compared */
   candidateCount!: number;
   suggestion!: SimilarCaseDto[];
+  /** Earlier records the suggestion relies on */
+  sources!: AiSourceDto[];
 }
 
 export class QualityCheckItemDto {

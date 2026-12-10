@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CatalogService } from '../catalog/catalog.service';
-import { formatRcaNumber } from '../common/rca-number';
+import { formatRcaNumber, parseRcaNumber } from '../common/rca-number';
 import { FailureCodeType, FaultTreeNodeType } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { RcaDetailDto } from '../rca/dto/rca.dto';
@@ -41,7 +41,7 @@ import {
 } from './prompts/method-recommendation.prompt';
 import { problemStatementPrompt, problemStatementSchema } from './prompts/problem-statement.prompt';
 import { qualityCheckPrompt, qualityCheckSchema } from './prompts/quality-check.prompt';
-import { buildSimilarCasesSchema, similarCasesPrompt } from './prompts/similar-cases.prompt';
+import { similarCasesPrompt, similarCasesSchema } from './prompts/similar-cases.prompt';
 import {
   PromptContextOptions,
   formatFaultTree,
@@ -260,36 +260,67 @@ export class AiAssistService {
     const rca = await this.rcaService.get(rcaId);
     const candidates = await this.similarCaseFinder.findCandidates(rca);
     if (candidates.length === 0) {
-      return { interactionId: null, candidateCount: 0, suggestion: [] };
+      return { interactionId: null, candidateCount: 0, suggestion: [], sources: [] };
     }
     const candidateText = candidates
       .map(
         (candidate) =>
-          `<candidate id="${candidate.id}" number="${formatRcaNumber(candidate.sequence)}" asset="${candidate.assetTag}" class="${candidate.assetClass}" status="${candidate.status}">\nTitle: ${candidate.title}\nProblem: ${candidate.problemStatement ?? '(none)'}\nRoot cause: ${candidate.rootCause ?? '(not confirmed)'}\n</candidate>`,
+          `<candidate number="${formatRcaNumber(candidate.sequence)}" asset="${candidate.assetTag}" class="${candidate.assetClass}" status="${candidate.status}">\nTitle: ${candidate.title}\nProblem: ${candidate.problemStatement ?? '(none)'}\nRoot cause: ${candidate.rootCause ?? '(not confirmed)'}\n</candidate>`,
       )
       .join('\n');
-    const { interactionId, output } = await this.ai.run({
+    const { interactionId, output, sources, consulted } = await this.ai.run({
       prompt: similarCasesPrompt,
-      schema: buildSimilarCasesSchema(nonEmpty(candidates.map((candidate) => candidate.id))),
+      schema: similarCasesSchema,
       userMessage: `${formatRcaContext(rca, this.context({ rootCause: true }))}\n\n<candidates>\n${candidateText}\n</candidates>`,
       rcaId,
+      tools: this.historyToolset(rca),
     });
-    const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+
+    // A match must be a candidate or an RCA a tool returned; anything else is dropped.
+    const shown = new Set(candidates.map((candidate) => candidate.sequence));
+    for (const source of consulted) {
+      const sequence = source.kind === 'RCA' ? parseRcaNumber(source.number) : null;
+      if (sequence !== null) {
+        shown.add(sequence);
+      }
+    }
+    const matches = allowedMatches(output.matches, shown);
+    const rows = await this.prisma.rca.findMany({
+      where: { sequence: { in: [...matches.keys()] }, id: { not: rcaId } },
+      select: {
+        id: true,
+        sequence: true,
+        title: true,
+        status: true,
+        rootCause: true,
+        workOrder: { select: { asset: { select: { tag: true } } } },
+      },
+    });
+    const bySequence = new Map(rows.map((row) => [row.sequence, row]));
     return {
       interactionId,
       candidateCount: candidates.length,
-      suggestion: output.matches.map(({ rcaId: matchId, ...match }) => {
-        const candidate = byId.get(matchId)!;
-        return {
-          rcaId: matchId,
-          number: formatRcaNumber(candidate.sequence),
-          title: candidate.title,
-          status: candidate.status,
-          assetTag: candidate.assetTag,
-          rootCause: candidate.rootCause,
-          ...match,
-        };
+      suggestion: [...matches].flatMap(([sequence, match]) => {
+        const row = bySequence.get(sequence);
+        if (!row) {
+          return [];
+        }
+        return [
+          {
+            rcaId: row.id,
+            number: formatRcaNumber(row.sequence),
+            title: row.title,
+            status: row.status,
+            assetTag: row.workOrder.asset.tag,
+            rootCause: row.rootCause,
+            similarity: match.similarity,
+            reason: match.reason,
+            sharedRootCause: match.sharedRootCause,
+            lesson: match.lesson,
+          },
+        ];
       }),
+      sources,
     };
   }
 
@@ -343,6 +374,24 @@ export function describeTargetEvent(
   const children = rca.faultTreeNodes.filter((node) => node.parentId === target.id).length;
   const gate = children > 0 && target.gate ? ` existing_gate="${target.gate}"` : '';
   return `<target_event existing_children="${children}"${gate}>${target.label}</target_event>`;
+}
+
+/**
+ * Keeps one match per RCA, in Claude's order, and only for RCAs Claude was
+ * shown (a candidate or a tool result).
+ */
+export function allowedMatches<M extends { rcaNumber: string }>(
+  matches: M[],
+  shown: Set<number>,
+): Map<number, M> {
+  const kept = new Map<number, M>();
+  for (const match of matches) {
+    const sequence = parseRcaNumber(match.rcaNumber);
+    if (sequence !== null && shown.has(sequence) && !kept.has(sequence)) {
+      kept.set(sequence, match);
+    }
+  }
+  return kept;
 }
 
 /** z.enum needs at least one value; an empty list is a data error. */

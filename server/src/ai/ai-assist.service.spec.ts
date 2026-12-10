@@ -1,4 +1,4 @@
-import { describeTargetEvent, suggestedDueDate } from './ai-assist.service';
+import { allowedMatches, describeTargetEvent, suggestedDueDate } from './ai-assist.service';
 import { RcaDetailDto } from '../rca/dto/rca.dto';
 
 describe('suggestedDueDate', () => {
@@ -45,5 +45,26 @@ describe('describeTargetEvent', () => {
     expect(describeTargetEvent({ faultTreeNodes: [target] } as RcaDetailDto, target)).toBe(
       '<target_event existing_children="0">battery</target_event>',
     );
+  });
+});
+
+describe('allowedMatches', () => {
+  const match = (rcaNumber: string, reason = 'r') => ({ rcaNumber, reason });
+
+  it('keeps the first match per RCA that Claude was shown, in order', () => {
+    const kept = allowedMatches(
+      [
+        match('RCA-0003'),
+        match('rca-0001', 'first'),
+        match('RCA-0001', 'again'),
+        match('RCA-0099'),
+        match('x'),
+      ],
+      new Set([1, 3]),
+    );
+    expect([...kept]).toEqual([
+      [3, match('RCA-0003')],
+      [1, match('rca-0001', 'first')],
+    ]);
   });
 });
