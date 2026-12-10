@@ -9,6 +9,7 @@ import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import {
   AiAssistantService,
+  AiSourceDto,
   FailureCodeDto,
   FailureCodesSuggestionDto,
   FishboneCategory,
@@ -17,6 +18,7 @@ import {
 import { AiStatusStore } from '../../../core/ai-status.store';
 import { AiButton } from '../../../shared/ai-button';
 import { AiDraft, createAiDraft, isEdited } from '../../../shared/ai-draft';
+import { AiSources } from '../../../shared/ai-sources';
 import { AiSuggestionCard } from '../../../shared/ai-suggestion-card';
 import { AI_LEVEL, FISHBONE_CATEGORY, RCA_STATUS, optionsFrom } from '../../../shared/labels';
 import { RcaWorkspaceStore } from './rca-workspace.store';
@@ -66,6 +68,7 @@ interface CodeField {
     Textarea,
     AiButton,
     AiSuggestionCard,
+    AiSources,
   ],
   templateUrl: './root-cause-section.html',
 })
@@ -147,6 +150,8 @@ export class RootCauseSection {
     interactionId: string | null;
     candidateCount: number;
     cases: SimilarCaseDto[];
+    /** Other records Claude relied on, beyond the cases listed */
+    otherSources: AiSourceDto[];
   } | null>(null);
 
   protected save(): void {
@@ -200,8 +205,14 @@ export class RootCauseSection {
   protected findSimilar(): void {
     this.askingSimilar.set(true);
     this.aiApi.findSimilarCases({ id: this.store.requireId() }).subscribe({
-      next: ({ interactionId, candidateCount, suggestion }) => {
-        this.similar.set({ interactionId, candidateCount, cases: suggestion });
+      next: ({ interactionId, candidateCount, suggestion, sources }) => {
+        const listed = new Set(suggestion.map((item) => item.rcaId));
+        this.similar.set({
+          interactionId,
+          candidateCount,
+          cases: suggestion,
+          otherSources: sources.filter((source) => !listed.has(source.id)),
+        });
         this.askingSimilar.set(false);
       },
       error: () => this.askingSimilar.set(false),

@@ -188,7 +188,8 @@
       <div>
         <h3 class="m-0 text-base font-semibold">Similar earlier cases</h3>
         <p class="m-0 text-sm text-muted-color">
-          Full-text search over earlier RCAs, then the assistant compares the candidates.
+          Full-text search over earlier RCAs. The assistant compares the candidates and can search
+          further and open earlier RCAs to see whether their actions worked.
         </p>
       </div>
       <app-ai-button label="Find similar cases" [loading]="askingSimilar()" (ask)="findSimilar()" />
@@ -234,6 +235,7 @@
         } @empty {
           <p class="m-0 text-muted-color">No related earlier cases.</p>
         }
+        <app-ai-sources [sources]="result.otherSources" />
         <div class="flex justify-end gap-2">
           <p-button
             label="Not useful"
