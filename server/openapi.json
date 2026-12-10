@@ -4024,6 +4024,46 @@
           "reasoning"
         ]
       },
+      "AiSourceKind": {
+        "type": "string",
+        "enum": [
+          "WORK_ORDER",
+          "RCA"
+        ]
+      },
+      "AiSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiSourceKind"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "WO-1042 or RCA-0001"
+          },
+          "title": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "description": "Asset of the record; its page lists the full history"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "title",
+          "assetId"
+        ]
+      },
       "NextWhyResponseDto": {
         "type": "object",
         "properties": {
@@ -4032,11 +4072,19 @@
           },
           "suggestion": {
             "$ref": "#/components/schemas/NextWhySuggestionDto"
+          },
+          "sources": {
+            "description": "Earlier records the suggestion relies on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSourceDto"
+            }
           }
         },
         "required": [
           "interactionId",
-          "suggestion"
+          "suggestion",
+          "sources"
         ]
       },
       "FishboneCauseSuggestionDto": {
@@ -4081,11 +4129,19 @@
             "items": {
               "$ref": "#/components/schemas/FishboneCauseSuggestionDto"
             }
+          },
+          "sources": {
+            "description": "Earlier records the suggestion relies on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSourceDto"
+            }
           }
         },
         "required": [
           "interactionId",
-          "suggestion"
+          "suggestion",
+          "sources"
         ]
       },
       "FaultTreeEventsRequestDto": {
@@ -4162,11 +4218,19 @@
           },
           "suggestion": {
             "$ref": "#/components/schemas/FaultTreeEventsSuggestionDto"
+          },
+          "sources": {
+            "description": "Earlier records the suggestion relies on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSourceDto"
+            }
           }
         },
         "required": [
           "interactionId",
-          "suggestion"
+          "suggestion",
+          "sources"
         ]
       },
       "SuggestedCategoryDto": {
@@ -4297,11 +4361,19 @@
             "items": {
               "$ref": "#/components/schemas/ActionSuggestionDto"
             }
+          },
+          "sources": {
+            "description": "Earlier records the suggestion relies on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSourceDto"
+            }
           }
         },
         "required": [
           "interactionId",
-          "suggestion"
+          "suggestion",
+          "sources"
         ]
       },
       "SimilarCaseDto": {
@@ -4377,12 +4449,20 @@
             "items": {
               "$ref": "#/components/schemas/SimilarCaseDto"
             }
+          },
+          "sources": {
+            "description": "Earlier records the suggestion relies on",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiSourceDto"
+            }
           }
         },
         "required": [
           "interactionId",
           "candidateCount",
-          "suggestion"
+          "suggestion",
+          "sources"
         ]
       },
       "QualityCheckResponseDto": {
