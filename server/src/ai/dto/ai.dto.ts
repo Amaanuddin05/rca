@@ -213,6 +213,8 @@ export class ActionSuggestionDto {
 export class ActionsResponseDto {
   interactionId!: string;
   suggestion!: ActionSuggestionDto[];
+  /** Earlier records the suggestion relies on */
+  sources!: AiSourceDto[];
 }
 
 export class SimilarCaseDto {

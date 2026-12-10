@@ -233,7 +233,7 @@ export class AiAssistService {
       this.prisma.asset.count({ where: { assetClassId: rca.workOrder.asset.assetClass.id } }),
     ]);
     const today = new Date();
-    const { interactionId, output } = await this.ai.run({
+    const { interactionId, output, sources } = await this.ai.run({
       prompt: actionsPrompt,
       schema: buildActionsSchema(nonEmpty(people.map((person) => person.id))),
       userMessage: [
@@ -242,6 +242,7 @@ export class AiAssistService {
         `<people>\n${people.map((person) => `- ${person.id}: ${person.name}, ${person.jobTitle}`).join('\n')}\n</people>`,
       ].join('\n\n'),
       rcaId,
+      tools: this.historyToolset(rca),
     });
     const peopleById = new Map(people.map((person) => [person.id, person]));
     return {
@@ -251,6 +252,7 @@ export class AiAssistService {
         owner: peopleById.get(ownerUserId)!,
         dueDate: suggestedDueDate(action.alreadyDone, dueInDays, today, rca.workOrder.completedAt),
       })),
+      sources,
     };
   }
 
