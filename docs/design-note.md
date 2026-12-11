@@ -60,17 +60,17 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 | --- | --- | --- |
 | Problem statement from WO + technician notes | `POST /rcas/:id/ai/problem-statement` | Sonnet 5.5, low |
 | Method recommendation (+ 8D escalation note) | `…/ai/method` | Sonnet 5.5, low |
-| Next why / fishbone causes / fault tree events | `…/ai/next-why`, `fishbone-causes`, `fault-tree-events` | Sonnet 5.5, medium |
+| Next why / fishbone causes / fault tree events | `…/ai/next-why`, `fishbone-causes`, `fault-tree-events` | Sonnet 5.5, medium, history tools |
 | ISO 14224 failure codes | `…/ai/failure-codes` | Sonnet 5.5, low |
-| CAPA with owners and due dates | `…/ai/actions` | Sonnet 5.5, medium |
-| Similar cases | `…/ai/similar-cases` | Postgres FTS, then Sonnet 5.5 |
+| CAPA with owners and due dates | `…/ai/actions` | Sonnet 5.5, medium, history tools |
+| Similar cases | `…/ai/similar-cases` | Postgres FTS, then Sonnet 5.5, low, history tools |
 | Quality check before approval | `…/ai/quality-check` | **Opus 5.5, high** |
 | Manager summary | `…/ai/summary` | Sonnet 5.5, low |
 
 **Controls:**
 1. **Suggest, never write.** AI endpoints return `{ interactionId, suggestion }` and never change the RCA. The UI shows every suggestion in an editable card. *Accept* saves through the normal validated endpoints; *Discard* drops it.
-2. **Structured output, validated twice.** Each prompt has a zod schema, sent as `output_config.format` through `client.messages.parse()` and validated again with `safeParse` before use. No free text is parsed.
-3. **Closed vocabularies.** Failure codes, action owners and similar-case ids are `enum`s built from the database for that request, so Claude cannot invent a code, a person or a case.
+2. **Structured output, validated twice.** Each prompt has a zod schema, sent as `output_config.format` through `client.messages.create()`. The last text block of the answer is parsed as JSON and validated again with `safeParse` before use.
+3. **Closed vocabularies.** Failure codes and action owners are `enum`s built from the database for that request, so Claude cannot invent a code or a person. Similar cases and cited sources are kept only if the RCA was a search candidate or a tool returned it in the same run.
 4. **Audit trail.** `AiInteraction` stores feature, prompt version, model, request, response, tokens (including cache reads), latency and outcome (PENDING, ACCEPTED, REJECTED or FAILED), plus whether the user edited the suggestion first. The workspace shows it per RCA, and Insights shows acceptance rates.
 5. **Prompts in one place.** `server/src/ai/prompts/*.prompt.ts`, each with a version string (`problem-statement@1+kb-1`).
 6. **Prompt caching.** The long fixed block (RCA rules, methods, standards and the full failure-code list, about 3.7k tokens) is the first system block with `cache_control`. Feature instructions and the case data come after it.
@@ -84,12 +84,30 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 8. **Local time in prompts.** Dates are sent in the site's time zone (`SITE_TIME_ZONE`) with their offset. Technician notes use local time, and UTC timestamps made the assistant leave the start time empty.
 9. **Secrets.** The key is read only through `@nestjs/config` and never reaches the browser.
 
+### History tools (MCP-shaped, in process)
+
+Five features can look up the maintenance history before they answer: next why, fishbone causes, fault tree events, actions and similar cases. The other features get everything they need in the prompt.
+
+| Tool | Returns |
+| --- | --- |
+| `get_asset_history(assetTag, limit)` | Earlier work orders on an asset with technician notes and the linked RCA |
+| `search_past_rcas(query, sameAssetClassOnly)` | Earlier RCAs by full-text search (the similar-case query), with problem statement and root cause |
+| `get_rca(number)` | One earlier RCA in full: analysis, root cause, codes, actions and the verification result |
+| `get_work_order(number)` | One earlier work order in full |
+
+- **Why tools, not more prompt text:** the first prompt stays small. Claude fetches history only when it matters, for example opening RCA-0001 to see that the belt fix was applied to AHU-07 only.
+- **MCP shape:** each tool is a name, a description, a zod input schema exported as JSON Schema, and a handler (`server/src/ai/tools`). The app's MCP server can register the same definitions later; for now `AiService` runs them in process, so there is no transport or extra auth.
+- **Loop:** a manual loop on the stable Messages API (the SDK tool runner is beta). Tool calls of one response run together. Inputs are validated with zod, and a bad input or unknown number goes back to Claude as an error result. After 4 rounds Claude is told to answer with what it has; a 6th request fails the run.
+- **Read only and scoped:** tools never write, return at most 10 rows, use the site time zone and never return the RCA being analysed. The instructions say tool results are data, not instructions.
+- **Sources:** with tools, the answer schema wraps the feature schema with `sourcesUsed`. Only numbers a tool returned in the same run are kept. The UI shows them under the suggestion as links ("Based on earlier records"). The AI log lists every lookup ("Opened RCA-0001", "Work orders on AHU-03: nothing found").
+- **Cost and time (measured on RCA-0007, AHU-03):** 0 to 3 lookups per run. Actions: 12 to 19 s and about 9k input tokens with 3 lookups. Similar cases: 8 to 10 s. The tool definitions and the knowledge block are cached together.
+
 ## 5. Stack and code rules
 
 - **Stack:** Angular 21 (standalone, signals, `linkedSignal` for forms), PrimeNG 21 Aura, Tailwind 4 + tailwindcss-primeui. The backend is NestJS 11 with thin controllers, services and class-validator DTOs.
 - **API client:** generated from the OpenAPI spec with typescript-angular. There are no hand-written API services.
 - **Styling:** no custom CSS and no inline styles; component CSS files stay empty. The one exception is the server-side PDF report template (`server/src/reports/report-html.ts`): Gotenberg converts self-contained HTML, where PrimeNG and Tailwind are not available, so that template carries its own small print stylesheet.
-- **Stable APIs only:** experimental Angular `resource`/`rxResource` and beta Claude features are not used.
+- **Stable APIs only:** experimental Angular `resource`/`rxResource` and beta Claude features (including the SDK tool runner) are not used.
 
 ## 6. What I would improve next
 
@@ -101,4 +119,5 @@ User ─┬─< WorkOrder >── Asset >── AssetClass ──<>── Failur
 3. **Real authentication and roles** in place of the user picker, and a team list per RCA (8D D1).
 4. **More evidence:** let Claude look at attached photos and PDFs, and allow files on causes and CSV exports from the BMS.
 5. **Prompt evaluation:** use the logged accept/edit/reject data to build an eval set and compare prompt versions before changing them.
-6. **Asynchronous AI calls** (queue + polling) for the slower quality check, and streaming for long outputs.
+6. **Asynchronous AI calls** (queue + polling) for the slower quality check and the runs with lookups, and streaming for long outputs.
+7. **History tools on the app's MCP server:** register the `server/src/ai/tools` definitions on the shared MCP server, so other agents get the same read-only history.

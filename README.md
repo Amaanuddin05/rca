@@ -34,6 +34,10 @@ The design, the methods and standards chosen and how AI output is controlled are
   and AI acceptance rates.
 - **AI assistant** (optional): every suggestion is editable and only saved when the user accepts it.
   Without an API key the app works fully and the AI buttons are disabled.
+- **History lookups**: next why, fishbone causes, fault tree events, actions and similar cases can
+  look up earlier work orders on an asset and earlier RCAs (read-only tools in the MCP shape, in
+  `server/src/ai/tools`). The suggestion lists the records it relied on, and the AI log shows
+  every lookup.
 
 ## Prerequisites
 
