@@ -21,8 +21,8 @@ const OUTCOME: Record<AiOutcome, { label: string; severity: Severity }> = {
       <div>
         <h2 class="m-0 text-lg font-semibold">AI audit trail</h2>
         <p class="m-0 text-sm text-muted-color">
-          Every suggestion is logged with prompt version, model and tokens, and whether it was
-          accepted, edited or rejected.
+          Every suggestion is logged with prompt version, model and tokens, the earlier records the
+          assistant looked up, and whether it was accepted, edited or rejected.
         </p>
       </div>
       <p-table [value]="interactions()" [loading]="loading()" size="small">
@@ -40,7 +40,14 @@ const OUTCOME: Record<AiOutcome, { label: string; severity: Severity }> = {
         <ng-template #body let-row>
           <tr>
             <td class="whitespace-nowrap">{{ row.createdAt | date: 'd MMM, HH:mm' }}</td>
-            <td>{{ row.feature }}</td>
+            <td>
+              {{ row.feature }}
+              @for (item of row.lookups; track $index) {
+                <div class="text-sm text-muted-color">
+                  <i class="pi pi-search" aria-hidden="true"></i> {{ item.text }}
+                </div>
+              }
+            </td>
             <td class="font-mono text-sm">{{ row.promptVersion }}</td>
             <td class="font-mono text-sm">{{ row.model }}</td>
             <td class="whitespace-nowrap">

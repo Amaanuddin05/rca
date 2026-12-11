@@ -3597,6 +3597,37 @@
           "FAILED"
         ]
       },
+      "AiLookupDto": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Tool name, for example get_asset_history"
+          },
+          "text": {
+            "type": "string",
+            "description": "The lookup and its result in one line, for example \"Opened RCA-0001\""
+          },
+          "records": {
+            "description": "Numbers of the records the tool returned",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Error sent back to Claude instead of a result"
+          }
+        },
+        "required": [
+          "tool",
+          "text",
+          "records",
+          "error"
+        ]
+      },
       "AiInteractionDto": {
         "type": "object",
         "properties": {
@@ -3646,6 +3677,13 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "lookups": {
+            "description": "History lookups in the order Claude made them; empty when none",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiLookupDto"
+            }
           }
         },
         "required": [
@@ -3660,7 +3698,8 @@
           "cacheReadTokens",
           "latencyMs",
           "errorMessage",
-          "createdAt"
+          "createdAt",
+          "lookups"
         ]
       },
       "QualityVerdict": {

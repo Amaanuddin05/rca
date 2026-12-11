@@ -286,6 +286,18 @@ export class ManagerSummaryResponseDto {
   suggestion!: ManagerSummarySuggestionDto;
 }
 
+/** One history lookup Claude made during a request */
+export class AiLookupDto {
+  /** Tool name, for example get_asset_history */
+  tool!: string;
+  /** The lookup and its result in one line, for example "Opened RCA-0001" */
+  text!: string;
+  /** Numbers of the records the tool returned */
+  records!: string[];
+  /** Error sent back to Claude instead of a result */
+  error!: string | null;
+}
+
 export class AiInteractionDto {
   id!: string;
   feature!: string;
@@ -300,4 +312,6 @@ export class AiInteractionDto {
   latencyMs!: number | null;
   errorMessage!: string | null;
   createdAt!: Date;
+  /** History lookups in the order Claude made them; empty when none */
+  lookups!: AiLookupDto[];
 }
